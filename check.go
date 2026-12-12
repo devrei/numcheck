@@ -86,10 +86,16 @@ func CheckWith(answer string, sources []Source, opts Options) []Mark {
 		marks[i] = markBothReadings(n, values)
 	}
 
-	// Step 5: found numbers that prove little become Weak.
+	// Step 5: found numbers that prove little become Weak. A number that names a list's size, "2
+	// passengers", is found as that count instead.
 	for i := range marks {
 		marks[i] = markWeak(marks[i], values)
 	}
+	var counts []Value
+	for _, s := range sources {
+		counts = append(counts, s.counts()...)
+	}
+	marks = markCounts(marks, counts)
 
 	// Step 6: numbers not found may be worked out from two values, or be the sum of several the
 	// answer quotes. Values the answer quotes elsewhere are preferred, so collect those first (weak

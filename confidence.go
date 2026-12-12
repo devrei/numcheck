@@ -165,6 +165,8 @@ func matchDoubts(m Mark, values []Value) []Doubt {
 		return out
 	case m.Kind == Time:
 		return out // a time of day matches to the minute: chance is rare
+	case m.Match.How == Counted:
+		return out // a count the answer names: "2 passengers" for a list of two
 	}
 
 	c := fitOf(m.Number, m.Match.Value, m.Match.How)

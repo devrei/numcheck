@@ -52,6 +52,7 @@ type Number struct {
 	shows     decimalMark // the decimal mark the number shows beyond doubt, if any
 	dateOrder DateOrder   // for a date in numbers, the order it shows beyond doubt (dates.go); DatesAuto if none
 	cjkUnit   bool        // Scale comes from a Chinese, Japanese or Korean unit, so smaller parts may follow
+	nouns     [2]string   // for a plain whole number, the words after it, lower case: "passengers" (count.go)
 }
 
 // Space that may sit between a number and its unit, including the no-break spaces models write.
@@ -203,6 +204,7 @@ func extractASCII(text string) []Number {
 	out = withSigns(text, mergeUnitParts(text, out)) // "-5%", "minus 3" (sign.go)
 	inBrackets(text, out)                            // "(£12)" (sign.go)
 	withPositions(out)                               // dates and times: Role Position, ISO form
+	withNouns(text, out)                             // "2 passengers" (count.go)
 	return identifiers(text, out)                    // "A-1043", "#1043" (identifiers.go)
 }
 

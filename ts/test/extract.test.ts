@@ -1,0 +1,51 @@
+// Port of extract_test.go, with a few cases from the other Go tests for scripts, numerals,
+// fractions and signs. testdata/cases.json (cases.test.ts) covers the rest.
+
+import assert from "node:assert/strict"
+import { test } from "node:test"
+import { extractNumbers } from "../src/extract.ts"
+import type { Kind } from "../src/extract.ts"
+
+type Want = [text: string, value: number, decimals: number, kind: Kind, unit: string, approx: boolean]
+
+const cases: [string, Want[]][] = [
+  ["It used 1.43 kWh a day.", [["1.43 kWh", 1.43, 2, "plain", "kWh", false]]],
+  ["roughly 41 % of uses", [["41 %", 41, 0, "percent", "", true]]],
+  ["£0.47 per cycle at 33p", [["£0.47", 0.47, 2, "money", "£", false], ["33p", 33, 0, "money", "p", false]]],
+  ["£1,250 a year", [["£1,250", 1250, 0, "money", "£", false]]],
+  ["during the 4‑7 p.m. peak", [["4", 16, 0, "time", "", false], ["7 p.m.", 19, 0, "time", "", false]]],
+  ["the 16:00-19:00 peak", [["16:00", 16, 0, "time", "", false], ["19:00", 19, 0, "time", "", false]]],
+  ["between 30-40%", [["30", 30, 0, "percent", "", false], ["40%", 40, 0, "percent", "", false]]],
+  ["about 2-3 kWh", [["2", 2, 0, "plain", "kWh", true], ["3 kWh", 3, 0, "plain", "kWh", true]]],
+  ["on 2015-01-07, home 2", [["2015-01-07", 0, 0, "date", "", false], ["2", 2, 0, "plain", "", false]]],
+  ["A4 paper, v1.2.3, COVID19", []],
+  ["It ran 3 times.", [["3", 3, 0, "plain", "", false]]],
+  ["12 a.m. and 12 p.m.", [["12 a.m.", 0, 0, "time", "", false], ["12 p.m.", 12, 0, "time", "", false]]],
+  ["4 people", [["4", 4, 0, "plain", "", false]]],
+  ["Итого 1 234,5 кВт·ч", [["1 234,5 кВт·ч", 1234.5, 1, "plain", "kWh", false]]],
+  ["population 1 234 567", [["1 234 567", 1234567, 0, "plain", "", false]]],
+  ["3 120 kWh", [["3 120 kWh", 3120, 0, "plain", "kWh", false]]], // a unit follows: one number
+  ["days 3 120", [["3", 3, 0, "plain", "", false], ["120", 120, 0, "plain", "", false]]],
+  // Other scripts, numerals, fractions and signs.
+  ["使用の約４１％が夕方", [["４１％", 41, 0, "percent", "", true]]],
+  ["حوالي ٤١٪", [["٤١٪", 41, 0, "percent", "", true]]],
+  ["年間一万二千円", [["一万二千円", 12000, 0, "money", "¥", false]]],
+  ["1만 2천원", [["1만 2천원", 12000, 0, "money", "₩", false]]],
+  ["a third of runs", [["a third", 33, 0, "percent", "", true]]],
+  ["3分の1が夜", [["3分の1", 33, 0, "percent", "", true]]],
+  ["twice as much", [["twice", 2, 0, "multiple", "", true]]],
+  ["a change of −5%", [["−5%", -5, 0, "percent", "", false]]],
+  ["minus 3 kWh", [["minus 3 kWh", -3, 0, "plain", "kWh", false]]],
+]
+
+test("extractNumbers reads numbers as the Go library does", () => {
+  for (const [input, want] of cases) {
+    const got = extractNumbers(input)
+    assert.equal(got.length, want.length, `${input}: got ${JSON.stringify(got)}`)
+    want.forEach(([text, value, decimals, kind, unit, approx], i) => {
+      const g = got[i]
+      assert.deepEqual([g.text, g.value, g.decimals, g.kind, g.unit, g.approx], [text, value, decimals, kind, unit, approx], input)
+      assert.equal(input.slice(g.start, g.end), g.text, `${input}: positions`)
+    })
+  }
+})

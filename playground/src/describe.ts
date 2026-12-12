@@ -7,7 +7,7 @@ import { rewritten, shown } from "numcheck"
 export interface Description {
   /** "The tool result says 41%; the answer's 42% is close but not a rounding of it." */
   sentence: string
-  /** The paths compared with: one, or two for a derived number. */
+  /** The paths compared with: one, or two or more for a derived number. */
   paths: string[]
   /** How values were rewritten or the number was read: "0.41 as a percentage". */
   notes: string[]
@@ -24,7 +24,7 @@ export function describe(m: Mark): Description {
 
   const value = shown(m)
   const paths = [m.match.path || "the text"]
-  if (m.match.with) paths.push(m.match.with.path || "the text")
+  for (const w of [m.match.with, ...(m.match.more ?? [])]) if (w) paths.push(w.path || "the text")
 
   const notes: string[] = []
   const how = rewritten(m.match)
@@ -59,7 +59,9 @@ function sentence(m: Mark, text: string, value: string): string {
         ? `Found, but ${m.places} values give it, so it proves little.`
         : `Found, but it proves little: ${m.weak_because}.`
     case "derived":
-      return `No single value gives it, but two do: ${m.match?.working} = ${value}.`
+      return m.match?.more?.length
+        ? `The answer lists values that add up to it: ${m.match.working} = ${value}.`
+        : `No single value gives it, but two do: ${m.match?.working} = ${value}.`
     case "near":
       return `Close to ${value}, but ${text} isn't a rounding of it.`
     case "not_found":

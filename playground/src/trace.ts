@@ -161,11 +161,11 @@ export class Trace {
     this.options.onCheck?.(this.marks)
   }
 
-  /** The source values a mark was compared with: one, or two for a derived number. */
+  /** The source values a mark was compared with: one, or two or more for a derived number. */
   private valuesFor(m: Mark): Element[] {
     if (!m.match) return []
     const paths = [m.match.path]
-    if (m.match.with) paths.push(m.match.with.path)
+    for (const w of [m.match.with, ...(m.match.more ?? [])]) if (w) paths.push(w.path)
     return paths.flatMap((p) => {
       const el = p === "" ? null : this.sourceBody.querySelector(`[data-path="${CSS.escape(p)}"]`)
       return el ? [el] : []

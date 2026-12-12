@@ -255,6 +255,7 @@ func notes(w io.Writer, s style, marks []numcheck.Mark, listed []int) {
 			if readAs != "" {
 				fmt.Fprintln(w, indent+readAs)
 			}
+			confidence(w, s, m, indent)
 			continue
 		}
 		var value string
@@ -284,7 +285,29 @@ func notes(w io.Writer, s style, marks []numcheck.Mark, listed []int) {
 		if readAs != "" {
 			fmt.Fprintln(w, indent+readAs)
 		}
+		confidence(w, s, m, indent)
 	}
+}
+
+// confidence prints how much a traced number proves, when that is less than high:
+//
+//	medium confidence: few digits shown
+func confidence(w io.Writer, s style, m numcheck.Mark, indent string) {
+	if m.Confidence == "" || m.Confidence == numcheck.High {
+		return
+	}
+	var why []string
+	for _, d := range m.Doubts {
+		if m.Status == numcheck.Weak && string(d) == string(m.WeakBecause) {
+			continue // the note already says it
+		}
+		why = append(why, string(d))
+	}
+	line := string(m.Confidence) + " confidence"
+	if len(why) > 0 {
+		line += ": " + strings.Join(why, "; ")
+	}
+	fmt.Fprintf(w, "%s%s%s%s\n", indent, s.dim, line, s.reset)
 }
 
 func num(v float64) string { return strconv.FormatFloat(v, 'f', -1, 64) }

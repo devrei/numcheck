@@ -101,6 +101,28 @@ func (n *Number) setDigits(s string) {
 	n.Value, n.Decimals, n.DecimalComma = r.Value, r.Decimals, r.DecimalComma
 }
 
+// settleMoney reads a doubtful amount of money, "$1,000" or "€1.234", the one way it can be meant:
+// no currency numcheck reads has three decimal places (the Kuwaiti dinar has, so one added later may
+// need this checked), so the reading with three is dropped. The number then shows its decimal mark,
+// which settles other doubtful numbers in the answer.
+func (n *Number) settleMoney() {
+	if n.Kind != Money || n.Other == nil {
+		return
+	}
+	switch {
+	case n.Decimals == 3:
+		*n = n.reading(*n.Other)
+	case n.Other.Decimals == 3:
+		n.Other = nil
+	default:
+		return
+	}
+	n.shows = markPoint
+	if n.DecimalComma {
+		n.shows = markComma
+	}
+}
+
 // reading gives n read the other way, for a number like "1,234" or a date like 07/01/2015.
 func (n Number) reading(r Reading) Number {
 	n.Other = nil

@@ -173,6 +173,7 @@ func extractASCII(text string) []Number {
 		case unit != "":
 			n.Unit = unit
 		}
+		n.settleMoney() // "$1,000" is not $1.000
 		if word := sub(text, m, gScale); word != "" {
 			factor, cjk := scaleOf(word, n.Kind == Money)
 			switch {

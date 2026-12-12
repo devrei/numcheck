@@ -53,3 +53,30 @@ func TestDecimalOption(t *testing.T) {
 		t.Errorf("auto: got %s", m[0].Explain())
 	}
 }
+
+// An amount of money has no three-decimal reading, so "$1,000" and "€1.234" are read one way, and
+// settle the other numbers in the answer.
+func TestMoneyReadings(t *testing.T) {
+	cases := []struct {
+		text  string
+		texts []string
+		want  []float64
+	}{
+		{"It costs $1,000.", []string{"$1,000"}, []float64{1000}},
+		{"Es kostet 1.234 €.", []string{"1.234 €"}, []float64{1234}},
+		{"$1,327 for 1,250 kWh", []string{"$1,327", "1,250 kWh"}, []float64{1327, 1250}},
+		{"1.234 € für 1.250 kWh", []string{"1.234 €", "1.250 kWh"}, []float64{1234, 1250}},
+		{"1,250 kWh", []string{"1,250 kWh"}, []float64{1250}}, // not money: still read two ways
+	}
+	for _, c := range cases {
+		ns := settle(Extract(c.text), DecimalAuto)
+		for i, n := range ns {
+			if n.Text != c.texts[i] || n.Value != c.want[i] {
+				t.Errorf("%s: #%d got %q = %v, want %q = %v", c.text, i, n.Text, n.Value, c.texts[i], c.want[i])
+			}
+			if (n.Other != nil) != (c.text == "1,250 kWh") {
+				t.Errorf("%s: %q other reading %+v", c.text, n.Text, n.Other)
+			}
+		}
+	}
+}

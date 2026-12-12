@@ -3,6 +3,7 @@
 
 import assert from "node:assert/strict"
 import { test } from "node:test"
+import { settle } from "../src/decimal.ts"
 import { extractNumbers } from "../src/extract.ts"
 import type { Kind } from "../src/extract.ts"
 
@@ -63,4 +64,19 @@ test("words just before a number are read at the end of a long text", () => {
   assert.equal(ns[1]!.value, -3)
   assert.equal(ns[1]!.text, "minus 3 kWh")
   assert.equal(ns[2]!.value, 16)
+})
+
+test("an amount of money has no three-decimal reading, and settles the answer's other numbers", () => {
+  const cases: [string, [string, number][]][] = [
+    ["It costs $1,000.", [["$1,000", 1000]]],
+    ["Es kostet 1.234 €.", [["1.234 €", 1234]]],
+    ["$1,327 for 1,250 kWh", [["$1,327", 1327], ["1,250 kWh", 1250]]],
+    ["1.234 € für 1.250 kWh", [["1.234 €", 1234], ["1.250 kWh", 1250]]],
+  ]
+  for (const [text, want] of cases) {
+    const got = settle(extractNumbers(text), "auto")
+    assert.deepEqual(got.map((n) => [n.text, n.value]), want, text)
+    assert.ok(got.every((n) => !n.other), text)
+  }
+  assert.ok(settle(extractNumbers("1,250 kWh"), "auto")[0]!.other, "not money: still read two ways")
 })

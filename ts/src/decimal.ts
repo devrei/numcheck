@@ -83,6 +83,21 @@ export function setDigits(n: Num, digits: string): void {
   n.decimal_comma = r.decimal_comma
 }
 
+/** Reads a doubtful amount of money, "$1,000" or "€1.234", the one way it can be meant: no currency
+ * numcheck reads has three decimal places (the Kuwaiti dinar has, so one added later may need this
+ * checked), so the reading with three is dropped. The number then shows its decimal mark, which
+ * settles other doubtful numbers in the answer. */
+export function settleMoney(n: Num): void {
+  if (n.kind !== "money" || !n.other) return
+  if (n.decimals === 3) {
+    n.value = n.other.value
+    n.decimals = n.other.decimals
+    n.decimal_comma = n.other.decimal_comma
+  } else if (n.other.decimals !== 3) return
+  n.other = undefined
+  n.shows = n.decimal_comma ? "," : "."
+}
+
 /** n read the other way, for a number like "1,234". */
 export function reading(n: Num, r: Reading): Num {
   return { ...n, other: undefined, value: r.value, decimals: r.decimals, decimal_comma: r.decimal_comma, iso: r.iso }

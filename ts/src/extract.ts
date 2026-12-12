@@ -2,7 +2,7 @@
 
 import { currencyAfter, currencyAfterPattern, currencyBefore, currencyBeforePattern } from "./currency.ts"
 import type { DecimalMark, Reading } from "./decimal.ts"
-import { setDigits } from "./decimal.ts"
+import { setDigits, settleMoney } from "./decimal.ts"
 import { timesUnit, timesWords, withoutOverlaps, wordNumbers } from "./fractions.ts"
 import { listMarkers } from "./markdown.ts"
 import { normalize } from "./normalize.ts"
@@ -196,6 +196,7 @@ function extractASCII(text: string): Num[] {
     } else if (unit !== "") {
       n.unit = unit
     }
+    settleMoney(n) // "$1,000" is not $1.000
     const word = sub(text, m, "scale")
     if (word !== "") {
       const { factor, cjk } = scaleOf(word, n.kind === "money")

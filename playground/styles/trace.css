@@ -146,6 +146,10 @@
 .detail-sentence { font-size: 17px; font-weight: 500; }
 .detail-where, .detail-note { font-size: 14px; color: var(--muted); }
 .detail-where code { font: 13px var(--mono); color: var(--ink); background: var(--sunken); padding: 1px 6px; border-radius: 6px; }
+.detail-confidence { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); margin-top: 2px; }
+.detail-confidence .meter { display: inline-flex; gap: 2px; }
+.detail-confidence .meter span { width: 10px; height: 4px; border-radius: 2px; background: var(--sunken); }
+.detail-confidence .meter span.on { background: var(--ink); }
 .detail-step { display: flex; gap: 8px; }
 .detail-step button {
   width: 40px;

@@ -5,6 +5,16 @@ import { describe } from "./describe.ts"
 import { esc } from "./dom.ts"
 import { label } from "./status.ts"
 
+/** How much a traced number proves: a three-step meter, the level, and the doubts behind it. */
+function confidenceHTML(m: Mark): string {
+  if (!m.confidence) return ""
+  const filled = { high: 3, medium: 2, low: 1 }[m.confidence]
+  const bars = [1, 2, 3].map((k) => `<span class="${k <= filled ? "on" : ""}"></span>`).join("")
+  const doubts = m.doubts?.length ? ` · ${esc(m.doubts.join("; "))}` : ""
+  return `<p class="detail-confidence confidence-${m.confidence}">` +
+    `<span class="meter" aria-hidden="true">${bars}</span>${m.confidence} confidence${doubts}</p>`
+}
+
 export function detailHTML(marks: Mark[], i: number): string {
   const m = marks[i]
   if (!m) return `<p class="detail-empty">${marks.length === 0 ? "No numbers in this answer yet." : "Pick a number in the answer."}</p>`
@@ -20,6 +30,7 @@ export function detailHTML(marks: Mark[], i: number): string {
       <p class="detail-sentence">${esc(d.sentence)}</p>
       ${d.paths.length ? `<p class="detail-where">${m.status === "not_found" ? "closest in" : "in"} ${paths}</p>` : ""}
       ${d.notes.map((n) => `<p class="detail-note">${esc(n)}</p>`).join("")}
+      ${confidenceHTML(m)}
     </div>
     <div class="detail-step">
       <button type="button" data-step="-1" aria-label="Previous number" ${i === 0 ? "disabled" : ""}>←</button>

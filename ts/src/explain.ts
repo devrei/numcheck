@@ -2,6 +2,7 @@
 
 import type { Mark, Match } from "./check.ts"
 import type { Kind } from "./extract.ts"
+import { valueCode } from "./match.ts"
 import { formatFixed, formatFloat, isDigit, round, trimSpace } from "./text.ts"
 
 /** Says in words what was found for a number, for example:
@@ -42,6 +43,7 @@ export function explain(m: Mark): string {
 export function shown(m: Mark): string {
   if (!m.match) return ""
   if (m.kind === "date") return m.match.text ?? ""
+  if (m.match.how === "as an identifier") return valueCode(m.match)
   return format(m, m.match.as)
 }
 

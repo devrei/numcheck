@@ -10,13 +10,15 @@
 //
 // When several values match, better decides which one the mark names.
 
-import type { MarkState, Status } from "./check.ts"
+import type { MarkState, MatchState, Status } from "./check.ts"
 import type { Signed } from "./convert.ts"
 import { signedCandidates } from "./convert.ts"
 import type { Num } from "./extract.ts"
+import { digitCount, idKey, MinIDDigits } from "./identifiers.ts"
 import { normalize } from "./normalize.ts"
 import type { Value } from "./source.ts"
-import { round } from "./text.ts"
+import { hasKnownUnit, isBareWhole } from "./source.ts"
+import { formatFloat, round } from "./text.ts"
 
 /** How far a number may be from a source value, as a share of the value, and still be near. */
 export const Tolerance = 0.05 // 5%
@@ -43,6 +45,7 @@ export function unmarked(n: Num): MarkState {
 /** Compares n with every value and returns the best match found. */
 export function mark(n: Num, values: Value[]): MarkState {
   if (n.kind === "date") return markDate(n, values)
+  if (n.role === "identifier") return markIdentifier(n, values)
   let best = unmarked(n)
   let bestC: Signed | undefined
   let bestGap: Gap = Infinity
@@ -56,7 +59,70 @@ export function mark(n: Num, values: Value[]): MarkState {
       }
     }
   }
+  if (best.status !== "found" && mayName(n)) {
+    // "Order 1043": a bare whole number may be an identifier the source names.
+    const [v, st] = nameMatch(idKey(n.text), values, false)
+    if (st === "found") return { ...unmarked(n), status: "found", match: identifierMatch(v!) }
+  }
   return best
+}
+
+/** An identifier is found only where a source names the same code (see idKey), and is near where a
+ * code differs by one character or two swapped ones: "A-1045" for "A-1043". */
+function markIdentifier(n: Num, values: Value[]): MarkState {
+  const [v, st] = nameMatch(idKey(n.text), values, true)
+  if (st === "not_found") return unmarked(n)
+  return { ...unmarked(n), status: st, match: identifierMatch(v!) }
+}
+
+/** Whether a bare number in the answer may also be an identifier: a whole number with at least
+ * MinIDDigits digits and nothing written around it ("Order 1043", not "3" or "1.5"). */
+function mayName(n: Num): boolean {
+  return isBareWhole(n) && digitCount(normalize(n.text).text) >= MinIDDigits
+}
+
+/** The source value that names the code want, preferring an identifier, then an either value
+ * ("Room 101"), then, for a code that is all digits ("#1043"), a whole number nothing describes.
+ * With near, a value one typo away is near when none names it exactly. */
+function nameMatch(want: string, values: Value[], near: boolean): [Value | undefined, Status] {
+  let best: Value | undefined, close: Value | undefined
+  let bestRank = -1
+  for (const v of values) {
+    let rank = -1
+    if (v.role === "identifier") rank = 2
+    else if (v.role === "either") rank = 1
+    else if (!hasKnownUnit(v) && v.value >= 0 && v.value === Math.trunc(v.value)) rank = 0
+    if (rank < 0) continue
+    const key = idKey(valueCode(v))
+    if (key === want && rank > bestRank) {
+      best = v
+      bestRank = rank
+    }
+    if (near && rank > 0 && !close && oneTypo(key, want)) close = v
+  }
+  if (bestRank >= 0) return [best, "found"]
+  if (close) return [close, "near"]
+  return [undefined, "not_found"]
+}
+
+/** A value written as a code: its text, or for a JSON number its digits. */
+export function valueCode(v: { value: number; text?: string }): string {
+  return v.text ? v.text : formatFloat(v.value)
+}
+
+function identifierMatch(v: Value): MatchState {
+  return { ...v, as: v.value, how: "as an identifier", unsigned: false }
+}
+
+/** Whether two codes of the same length, at least MinIDDigits long, differ in one character or in
+ * two neighbouring characters swapped. */
+function oneTypo(a: string, b: string): boolean {
+  if (a.length !== b.length || a.length < MinIDDigits || a === b) return false
+  let first = 0
+  while (a[first] === b[first]) first++
+  if (a.slice(first + 1) === b.slice(first + 1)) return true // one character differs
+  return first + 1 < a.length && a[first] === b[first + 1] && a[first + 1] === b[first] &&
+    a.slice(first + 2) === b.slice(first + 2)
 }
 
 /** A date is found only where a source has the same date, written the same way (in any script's

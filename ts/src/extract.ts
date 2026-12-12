@@ -6,6 +6,8 @@ import { setDigits } from "./decimal.ts"
 import { timesUnit, timesWords, withoutOverlaps, wordNumbers } from "./fractions.ts"
 import { normalize } from "./normalize.ts"
 import { mergeUnitParts, scaleOf, scalePattern } from "./scale.ts"
+import type { Role } from "./identifiers.ts"
+import { identifiers } from "./identifiers.ts"
 import { withSigns } from "./sign.ts"
 import { charAt, charBefore, isDigit, trimSpace, wordLetter } from "./text.ts"
 import {
@@ -31,6 +33,8 @@ export interface Num {
   /** Digits shown after the decimal mark: 1.43 has 2. */
   decimals: number
   kind: Kind
+  /** "identifier" for a code like "A-1043" (identifiers.ts); "" for a quantity. */
+  role: Role
   /** "£", "€", "p", "kWh", ...; "" for none. */
   unit: string
   /** "about", "roughly", "~" just before it; always for fractions in words. */
@@ -57,7 +61,7 @@ export interface Num {
 /** A number at text[start:end], with every other field at its zero value unless given. */
 export function newNum(text: string, start: number, end: number, fields: Partial<Num> = {}): Num {
   return {
-    text: text.slice(start, end), start, end, value: 0, decimals: 0, kind: "plain", unit: "",
+    text: text.slice(start, end), start, end, value: 0, decimals: 0, kind: "plain", role: "", unit: "",
     approx: false, signed: false, words: false, decimal_comma: false, scale: 0,
     shows: "", cjkUnit: false, ...fields,
   }
@@ -205,7 +209,8 @@ function extractASCII(text: string): Num[] {
   out.sort((a, b) => a.start - b.start) // stable, as Go's SortStableFunc
   out = joinSpaceGroup(text, out)
   shareRanges(text, out)
-  return withSigns(text, mergeUnitParts(text, out)) // "-5%", "minus 3" (sign.ts)
+  out = withSigns(text, mergeUnitParts(text, out)) // "-5%", "minus 3" (sign.ts)
+  return identifiers(text, out) // "A-1043", "#1043" (identifiers.ts)
 }
 
 /** Reads the number starting at start, trying readingsAt in order, and returns the first match

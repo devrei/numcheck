@@ -26,6 +26,7 @@ export type Conversion =
   | "kWh as Wh"
   | "W as kW"
   | "kW as W"
+  | "as an identifier" // "#1043" for an order_id of 1043 (match.ts)
 
 /** How well a value's kind suits the answer's number, for ranking matches (better, match.ts). */
 export const unitDropped = 0 // the source gives a unit the answer leaves off: 3 kWh for "3 times"
@@ -56,7 +57,7 @@ const unitScales: Record<string, { factor: number; how: Conversion }> = {
 
 /** The ways v may appear as the answer's number n. None means they can't be compared. */
 export function candidates(n: Num, v: Value): Candidate[] {
-  if (v.kind === "date") return [] // dates are compared as text, in mark
+  if (v.kind === "date" || v.role === "identifier") return [] // dates and identifiers are compared as text, in mark
   if (!hasKnownUnit(v)) return untypedCandidates(n, v)
   const same: Candidate[] = [{ as: v.value, how: "", fit: typed }]
   switch (n.kind) {

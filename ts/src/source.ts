@@ -2,9 +2,13 @@
 
 import { currencyCodes } from "./currency.ts"
 import { settle } from "./decimal.ts"
-import type { Kind } from "./extract.ts"
+import type { Kind, Num } from "./extract.ts"
 import { extractNumbers } from "./extract.ts"
-import { trimSpace } from "./text.ts"
+import type { Role } from "./identifiers.ts"
+import { digitCount } from "./identifiers.ts"
+import { normalize } from "./normalize.ts"
+import { formatFloat, trimSpace } from "./text.ts"
+import { isBare } from "./weak.ts"
 
 /** One tool result the model was given: parsed JSON in data, or plain text in text. */
 export interface Source {
@@ -21,6 +25,8 @@ export interface Value {
   value: number
   /** From the key name for JSON numbers (see Hint); as written for numbers in text. */
   kind: Kind
+  /** "identifier" under an id key or for a code; "either" for a bare number in a JSON string. */
+  role: Role
   /** "p", "£", "kWh", ...; "" when nothing says. */
   unit: string
   /** As written, for numbers in text and for dates; "" otherwise. */
@@ -28,11 +34,13 @@ export interface Value {
 }
 
 /** The numbers in a source, in document order (object keys sorted). Numbers inside JSON strings
- * ("33p/kWh", "2015-01-07") count too. */
+ * ("33p/kWh", "2015-01-07") count too. Values under an id key ("order_id", "sku", "phone") are
+ * identifiers, and so are codes like "A-1043" anywhere. A bare whole number inside a JSON string
+ * ("Room 101") may name or count, so its role is "either". */
 export function sourceValues(s: Source): Value[] {
   const out: Value[] = []
   if (s.text) fromText(s, out, "", s.text)
-  if (s.data !== undefined && s.data !== null) walk(s, out, "", { kind: "", unit: "" }, s.data)
+  if (s.data !== undefined && s.data !== null) walk(s, out, "", { kind: "", unit: "" }, "", s.data)
   return out
 }
 
@@ -61,6 +69,30 @@ for (const [code, unit] of Object.entries(currencyCodes)) {
   if (code !== "TRY") keyHints[code.toLowerCase()] = { kind: "money", unit }
 }
 
+/** Words that end a key whose values name things: "order_id", "booking_ref", "postcode", "sku".
+ * Only the key's last word counts, so "invoice" makes "invoice" an id key but not "invoice_total". */
+const idKeyWords = new Set([
+  "id", "ids", "uid", "uuid", "guid", "code", "codes",
+  "sku", "skus", "ref", "reference", "serial", "pin",
+  "zip", "zipcode", "postcode",
+  "phone", "tel", "telephone", "fax", "msisdn",
+  "iban", "isbn", "ean", "upc", "gtin",
+  "account", "ticket", "invoice", "tracking", "booking",
+])
+
+/** Words that end a key whose values name things when another word comes first: "phone_number",
+ * "order_no", "room_nr". A key that is only "number" says nothing. */
+const numberWords = new Set(["number", "no", "nr", "num"])
+
+/** Whether a key's values name things. Words are split at anything but an ASCII letter or digit,
+ * and where a lower-case letter meets a capital: "orderId" is "order", "id". */
+export function isIDKey(key: string): boolean {
+  const words = key.split(/[^A-Za-z0-9]+/).flatMap((w) => w.split(/(?<=[a-z])(?=[A-Z])/)).filter((w) => w !== "")
+  if (words.length === 0) return false
+  const last = words[words.length - 1].toLowerCase()
+  return idKeyWords.has(last) || numberWords.has(last) && words.length > 1
+}
+
 function keyHint(key: string, parent: Hint): Hint {
   for (const token of key.toLowerCase().split(/[^a-z0-9]+/)) {
     if (token !== "" && Object.hasOwn(keyHints, token)) return keyHints[token]
@@ -78,25 +110,48 @@ function byCodePoint(a: string, b: string): number {
   return x.length - y.length
 }
 
-function walk(s: Source, out: Value[], path: string, h: Hint, v: unknown): void {
+/** Lists the values in v, which sits at path under the hint h. role is "identifier" under an id key;
+ * the key covers its own values (and lists of them), not the objects below it. */
+function walk(s: Source, out: Value[], path: string, h: Hint, role: Role, v: unknown): void {
   if (Array.isArray(v)) {
-    v.forEach((e, i) => walk(s, out, `${path}[${i}]`, h, e))
+    v.forEach((e, i) => walk(s, out, `${path}[${i}]`, h, role, e))
   } else if (typeof v === "object" && v !== null) {
     const o = v as Record<string, unknown>
     for (const k of Object.keys(o).sort(byCodePoint)) {
-      walk(s, out, path === "" ? k : `${path}.${k}`, keyHint(k, h), o[k])
+      walk(s, out, path === "" ? k : `${path}.${k}`, keyHint(k, h), isIDKey(k) ? "identifier" : "", o[k])
     }
   } else if (typeof v === "number") {
-    out.push({ source: s.name, path, value: v, kind: h.kind || "plain", unit: h.unit, text: "" })
+    if (role === "identifier") {
+      out.push({ source: s.name, path, value: v, kind: "plain", role, unit: "", text: formatFloat(v) })
+    } else {
+      out.push({ source: s.name, path, value: v, kind: h.kind || "plain", role: "", unit: h.unit, text: "" })
+    }
   } else if (typeof v === "string") {
-    fromText(s, out, path, v)
+    if (role === "identifier") code(s, out, path, v)
+    else fromText(s, out, path, v)
   }
+}
+
+/** A string under an id key: one identifier, the whole string ("A-1043", "+44 20 7946 0958"). A
+ * string without digits holds no number, so it gives nothing. */
+function code(s: Source, out: Value[], path: string, text: string): void {
+  text = trimSpace(text)
+  if (digitCount(normalize(text).text) === 0) return
+  out.push({ source: s.name, path, value: 0, kind: "plain", role: "identifier", unit: "", text })
 }
 
 function fromText(s: Source, out: Value[], path: string, text: string): void {
   for (const n of settle(extractNumbers(text), "auto")) { // still unsettled: read the English way
-    out.push({ source: s.name, path, value: n.value, kind: n.kind, unit: n.unit, text: trimSpace(n.text) })
+    let role = n.role
+    if (path !== "" && role === "" && isBareWhole(n)) role = "either" // "Room 101": may name or count
+    out.push({ source: s.name, path, value: n.value, kind: n.kind, role, unit: n.unit, text: trimSpace(n.text) })
   }
+}
+
+/** Whether n is a whole number with nothing written around it: no unit, sign, scale word, decimals
+ * or words. Only such a number may be an identifier as well as a count. */
+export function isBareWhole(n: Num): boolean {
+  return isBare(n) && n.decimals === 0 && !n.other && !n.signed && !n.words && n.scale === 0
 }
 
 /** Names one value in one source, for telling values apart. */

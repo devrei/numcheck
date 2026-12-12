@@ -7,6 +7,7 @@ import type { Op } from "./derive.ts"
 import { derive } from "./derive.ts"
 import type { Kind, Num } from "./extract.ts"
 import { extractNumbers } from "./extract.ts"
+import type { Role } from "./identifiers.ts"
 import { markJSON } from "./json.ts"
 import { mark, rank } from "./match.ts"
 import type { Source, Value } from "./source.ts"
@@ -32,6 +33,8 @@ export interface Mark {
   value: number
   decimals: number
   kind: Kind
+  /** "identifier" for a code like "A-1043"; left out for a quantity. */
+  role?: Role
   unit?: string
   approx?: boolean
   signed?: boolean
@@ -56,6 +59,7 @@ export interface ValueJSON {
   path: string
   value: number
   kind: Kind
+  role?: Role
   unit?: string
   text?: string
 }

@@ -23,7 +23,7 @@ export const WeakPlaces = 3
 export type WeakReason = "" | "a single digit" | "given by several values"
 
 /** Whether n carries nothing that limits what it can match. */
-const isBare = (n: Num): boolean => n.kind === "plain" && n.unit === ""
+export const isBare = (n: Num): boolean => n.kind === "plain" && n.unit === "" && n.role !== "identifier"
 
 /** Why a found number is weak, or "" when it isn't. */
 function weakReason(m: MarkState, places: number): WeakReason {

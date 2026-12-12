@@ -8,6 +8,7 @@ import { normalize } from "./normalize.ts"
 import { mergeUnitParts, scaleOf, scalePattern } from "./scale.ts"
 import type { Role } from "./identifiers.ts"
 import { identifiers } from "./identifiers.ts"
+import { inside, isoPositions, withPositions } from "./positions.ts"
 import { withSigns } from "./sign.ts"
 import { charAt, charBefore, isDigit, trimSpace, wordLetter } from "./text.ts"
 import {
@@ -33,8 +34,11 @@ export interface Num {
   /** Digits shown after the decimal mark: 1.43 has 2. */
   decimals: number
   kind: Kind
-  /** "identifier" for a code like "A-1043" (identifiers.ts); "" for a quantity. */
+  /** "identifier" for a code like "A-1043" (identifiers.ts), "position" for a date or time
+   * (positions.ts); "" for a quantity. */
   role: Role
+  /** A position's ISO 8601 form: "2015-01-07", "16:00", "14:30:15"; "" otherwise. */
+  iso: string
   /** "£", "€", "p", "kWh", ...; "" for none. */
   unit: string
   /** "about", "roughly", "~" just before it; always for fractions in words. */
@@ -61,7 +65,7 @@ export interface Num {
 /** A number at text[start:end], with every other field at its zero value unless given. */
 export function newNum(text: string, start: number, end: number, fields: Partial<Num> = {}): Num {
   return {
-    text: text.slice(start, end), start, end, value: 0, decimals: 0, kind: "plain", role: "", unit: "",
+    text: text.slice(start, end), start, end, value: 0, decimals: 0, kind: "plain", role: "", iso: "", unit: "",
     approx: false, signed: false, words: false, decimal_comma: false, scale: 0,
     shows: "", cjkUnit: false, ...fields,
   }
@@ -102,7 +106,6 @@ function numPattern(withScale: boolean, withUnit: boolean): string {
     "(?:" + sp + "(?<unit>" + unit + "))?" // percent, clock, energy, currency (currency.ts)
 }
 
-const dateRe = /\d{4}-\d{2}-\d{2}/g
 const numRe = new RegExp(numPattern(true, true), "gu")
 /** Tries numbers at a position in this order: with a scale word and a unit, without the scale word,
  * without either. The first whose end stands on its own is kept: in "299 Kč" the scale word "k"
@@ -137,16 +140,12 @@ export function extractNumbers(text: string): Num[] {
 
 /** Finds the numbers in a text whose digits are already 0-9. */
 function extractASCII(text: string): Num[] {
-  let out: Num[] = []
-  const dates = [...text.matchAll(dateRe)].map((m) => [m.index, m.index + m[0].length])
-  const inDate = (i: number) => dates.some(([s, e]) => i >= s && i < e)
-  for (const [s, e] of dates) {
-    if (boundary(text, s, e)) out.push(newNum(text, s, e, { kind: "date" }))
-  }
+  // "2015-01-07", "2015-01-07T16:00:00Z", "14:30:15" (positions.ts)
+  let { ns: out, taken } = isoPositions(text)
 
   for (const found of text.matchAll(numRe)) {
     const m = readingAt(text, found.index)
-    if (!m || inDate(m.start)) continue
+    if (!m || inside(taken, m.start)) continue
     const { start, end } = m
     const n = newNum(text, start, end)
     setDigits(n, sub(text, m, "num"))
@@ -210,6 +209,7 @@ function extractASCII(text: string): Num[] {
   out = joinSpaceGroup(text, out)
   shareRanges(text, out)
   out = withSigns(text, mergeUnitParts(text, out)) // "-5%", "minus 3" (sign.ts)
+  withPositions(out) // dates and times: role "position", ISO form
   return identifiers(text, out) // "A-1043", "#1043" (identifiers.ts)
 }
 
@@ -317,7 +317,7 @@ function clockHour(h: number, unit: string): number {
 
 /** Whether text[start:end] stands on its own rather than inside a word or a longer code: "A4",
  * "x2", "v1.2.3" and "2015-01" are not numbers here. */
-function boundary(text: string, start: number, end: number): boolean {
+export function boundary(text: string, start: number, end: number): boolean {
   if (start > 0) {
     const c = charBefore(text, start)
     if (wordLetter(c) || isDigit(c) || c === "." || c === "_") return false

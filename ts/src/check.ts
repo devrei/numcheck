@@ -33,8 +33,10 @@ export interface Mark {
   value: number
   decimals: number
   kind: Kind
-  /** "identifier" for a code like "A-1043"; left out for a quantity. */
+  /** "identifier" for a code like "A-1043", "position" for a date or time; left out for a quantity. */
   role?: Role
+  /** A position's ISO 8601 form: "2015-01-07", "16:00", "14:30:15". */
+  iso?: string
   unit?: string
   approx?: boolean
   signed?: boolean
@@ -60,6 +62,7 @@ export interface ValueJSON {
   value: number
   kind: Kind
   role?: Role
+  iso?: string
   unit?: string
   text?: string
 }

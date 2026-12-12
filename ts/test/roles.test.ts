@@ -1,6 +1,7 @@
-// The identifier tests from identifiers_test.go and source_test.go.
+// The role tests from identifiers_test.go, positions_test.go and source_test.go.
 import assert from "node:assert/strict"
 import { test } from "node:test"
+import { check } from "../src/check.ts"
 import { extractNumbers } from "../src/extract.ts"
 import { idKey } from "../src/identifiers.ts"
 import { isIDKey, sourceValues } from "../src/source.ts"
@@ -45,4 +46,31 @@ test("isIDKey reads a key's last word", () => {
     id: true, order_id: true, orderId: true, OrderID: true, "booking-ref": true, postcode: true,
     phone_number: true, room_no: true, number: false, invoice_total: false, idle_watts: false, price_p: false,
   })) assert.equal(isIDKey(key), want, key)
+})
+
+test("extractNumbers reads ISO 8601 positions", () => {
+  const cases: [string, string][] = [
+    ["at 2025-03-04T14:30:00Z", "2025-03-04=2025-03-04 14:30:00Z=14:30:00"],
+    ["2025-03-04T14:30:00.250+09:00.", "2025-03-04=2025-03-04 14:30:00.250+09:00=14:30:00"],
+    ["at 14:30:15 sharp", "14:30:15=14:30:15"],
+    ["at 9:05:30", "9:05:30=09:05:30"],
+    ["from 4 p.m. to 16時", "4 p.m.=16:00 16時=16:00"],
+    ["٢٠١٥-٠١-٠٧", "٢٠١٥-٠١-٠٧=2015-01-07"],
+    ["2015-13-45", ""], ["25:61:00", ""], ["x2015-01-07", ""],
+  ]
+  for (const [text, want] of cases) {
+    const got = extractNumbers(text).filter((n) => n.role === "position").map((n) => `${n.text}=${n.iso}`)
+    assert.equal(got.join(" "), want, text)
+  }
+})
+
+test("times compare by distance on the clock", () => {
+  const src = [{ name: "s", data: { start: "2025-03-04T23:55:20Z" } }]
+  for (const [answer, want] of Object.entries({
+    "at 23:55": "found", "at 23:55:20": "found", "at 23:55:40": "near", "at 00:05": "near",
+    "at 00:20": "not_found", "at around 00:20": "near", "at 11:55 p.m.": "found", "at 23:00": "not_found",
+  })) {
+    const got = check(answer, src).filter((m) => m.kind === "time").map((m) => m.status)
+    assert.deepEqual(got, [want], answer)
+  }
 })

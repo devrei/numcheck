@@ -24,6 +24,11 @@ import { formatFloat, round } from "./text.ts"
 export const Tolerance = 0.05 // 5%
 export const ApproxTolerance = 0.1 // 10%, for a hedged number ("about 40%")
 
+/** How far a time of day may be from a source's and still be near, in minutes. A position has no
+ * size to take a share of, so this is a distance on the clock, measured either way round midnight. */
+export const TimeTolerance = 15
+export const ApproxTimeTolerance = 30 // for a hedged time ("around 4 p.m.")
+
 /** Orders statuses for choosing between matches: a found match beats a near one. */
 export function rank(s: Status): number {
   switch (s) {
@@ -125,12 +130,11 @@ function oneTypo(a: string, b: string): boolean {
     a.slice(first + 2) === b.slice(first + 2)
 }
 
-/** A date is found only where a source has the same date, written the same way (in any script's
- * digits: ٢٠١٥-٠١-٠٧ is 2015-01-07). */
+/** A date is found only where a source has the same date: the same ISO 8601 form, however each is
+ * written (٢٠١٥-٠١-٠٧ is 2015-01-07). */
 function markDate(n: Num, values: Value[]): MarkState {
-  const want = normalize(n.text).text
   for (const v of values) {
-    if (v.kind === "date" && normalize(v.text).text === want) {
+    if (v.kind === "date" && v.iso === n.iso) {
       return { ...unmarked(n), status: "found", match: { ...v, as: 0, how: "", unsigned: false } }
     }
   }
@@ -140,6 +144,7 @@ function markDate(n: Num, values: Value[]): MarkState {
 /** Whether as, rounded to the answer's decimals, gives the answer's number; if not, whether it is
  * near; and how far apart they are. */
 export function compare(n: Num, as: number): [Status, Gap] {
+  if (n.kind === "time") return compareTime(n, as)
   let g = Math.abs(n.value - as)
   if (as !== 0) g /= Math.abs(as)
   else if (n.value !== 0) g = Infinity // nothing is near zero as a share of zero
@@ -148,11 +153,28 @@ export function compare(n: Num, as: number): [Status, Gap] {
   // 1000 for "3.5만" (one decimal of ten thousand), 100000 for "1.5 million".
   let step = Math.pow(10, -n.decimals)
   if (n.scale > 0) step *= n.scale
-  if (n.kind === "time") step = 1 / 60
   if (Math.abs(round(as / step) - n.value / step) < 1e-6) return ["found", g]
 
   const tol = n.approx ? ApproxTolerance : Tolerance
   return [g <= tol ? "near" : "not_found", g]
+}
+
+/** Compares a time of day with as, an hour of the day (14.5 is 14:30): found when as, rounded to
+ * the minute (to the second when the answer shows seconds), is the answer's time; near within
+ * TimeTolerance. The gap is the distance on the clock as a share of a day. */
+function compareTime(n: Num, as: number): [Status, Gap] {
+  const step = n.iso.length === "14:30:15".length ? 1 / 3600 : 1 / 60
+  const g = clockDistance(n.value, as)
+  if (clockDistance(n.value, round(as / step) * step) < 1e-6) return ["found", g / 24]
+  const tol = (n.approx ? ApproxTimeTolerance : TimeTolerance) / 60
+  return [g <= tol + 1e-9 ? "near" : "not_found", g / 24]
+}
+
+/** How many hours apart two hours of the day are, either way round midnight: 23:50 and 00:05 are a
+ * quarter of an hour apart. */
+function clockDistance(a: number, b: number): number {
+  const d = Math.abs(a - b) % 24
+  return Math.min(d, 24 - d)
 }
 
 /** Whether a new match beats the best so far. In order:

@@ -18,6 +18,7 @@ function put<T extends object, K extends keyof T>(o: T, key: K, v: T[K] | "" | f
 export function numberJSON(n: Num): NumberJSON {
   const out: NumberJSON = { text: n.text, start: n.start, end: n.end, value: n.value, decimals: n.decimals, kind: n.kind }
   put(out, "role", n.role)
+  put(out, "iso", n.iso)
   put(out, "unit", n.unit)
   put(out, "approx", n.approx)
   put(out, "signed", n.signed)
@@ -37,6 +38,7 @@ function readingJSON(r: Reading): NonNullable<Mark["other"]> {
 export function valueJSON(v: Value): ValueJSON {
   const out: ValueJSON = { source: v.source, path: v.path, value: v.value, kind: v.kind }
   put(out, "role", v.role)
+  put(out, "iso", v.iso)
   put(out, "unit", v.unit)
   put(out, "text", v.text)
   return out

@@ -23,8 +23,9 @@ import { charAt, charBefore, isDigit, trimSpace, wordLetter } from "./text.ts"
  *  - "identifier" names something ("A-1043", "#1043", a value under an "order_id" key). It is
  *    compared only with identifiers, as the same code; value is 0 unless a JSON number gave it.
  *  - "either" is a bare whole number inside a JSON string ("Room 101"): it may name or count, so it
- *    is compared both ways. Only source values have it (source.ts). */
-export type Role = "" | "identifier" | "either"
+ *    is compared both ways. Only source values have it (source.ts).
+ *  - "position" marks a point on a scale: a date or a time of day (positions.ts). */
+export type Role = "" | "identifier" | "either" | "position"
 
 /** A code needs at least this many digits to be read as an identifier. */
 export const MinIDDigits = 3

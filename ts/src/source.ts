@@ -27,6 +27,8 @@ export interface Value {
   kind: Kind
   /** "identifier" under an id key or for a code; "either" for a bare number in a JSON string. */
   role: Role
+  /** A position's ISO 8601 form: "2015-01-07", "16:00"; "" otherwise. */
+  iso: string
   /** "p", "£", "kWh", ...; "" when nothing says. */
   unit: string
   /** As written, for numbers in text and for dates; "" otherwise. */
@@ -122,9 +124,9 @@ function walk(s: Source, out: Value[], path: string, h: Hint, role: Role, v: unk
     }
   } else if (typeof v === "number") {
     if (role === "identifier") {
-      out.push({ source: s.name, path, value: v, kind: "plain", role, unit: "", text: formatFloat(v) })
+      out.push({ source: s.name, path, value: v, kind: "plain", role, iso: "", unit: "", text: formatFloat(v) })
     } else {
-      out.push({ source: s.name, path, value: v, kind: h.kind || "plain", role: "", unit: h.unit, text: "" })
+      out.push({ source: s.name, path, value: v, kind: h.kind || "plain", role: "", iso: "", unit: h.unit, text: "" })
     }
   } else if (typeof v === "string") {
     if (role === "identifier") code(s, out, path, v)
@@ -137,14 +139,14 @@ function walk(s: Source, out: Value[], path: string, h: Hint, role: Role, v: unk
 function code(s: Source, out: Value[], path: string, text: string): void {
   text = trimSpace(text)
   if (digitCount(normalize(text).text) === 0) return
-  out.push({ source: s.name, path, value: 0, kind: "plain", role: "identifier", unit: "", text })
+  out.push({ source: s.name, path, value: 0, kind: "plain", role: "identifier", iso: "", unit: "", text })
 }
 
 function fromText(s: Source, out: Value[], path: string, text: string): void {
   for (const n of settle(extractNumbers(text), "auto")) { // still unsettled: read the English way
     let role = n.role
     if (path !== "" && role === "" && isBareWhole(n)) role = "either" // "Room 101": may name or count
-    out.push({ source: s.name, path, value: n.value, kind: n.kind, role, unit: n.unit, text: trimSpace(n.text) })
+    out.push({ source: s.name, path, value: n.value, kind: n.kind, role, iso: n.iso, unit: n.unit, text: trimSpace(n.text) })
   }
 }
 

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>numcheck playground</title>
+  <meta name="description" content="Check every number in an AI answer against the tool results the model was given. Runs in your browser.">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header>
+    <h1>numcheck <span>playground</span></h1>
+    <p>Checks every number in an AI answer against the tool result the model was given. No AI judge: the same answer and tool result always give the same marks. Everything runs in your browser; nothing is sent anywhere.</p>
+    <nav><a href="https://github.com/devrei/numcheck">GitHub</a> <a href="https://github.com/devrei/numcheck#readme">How it works</a></nav>
+  </header>
+
+  <main>
+    <div class="controls">
+      <label>Example
+        <select id="example"></select>
+      </label>
+      <label>Decimal mark
+        <select id="decimal">
+          <option value="auto">Work it out</option>
+          <option value="point">Point: 1,234.5</option>
+          <option value="comma">Comma: 1.234,5</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="inputs">
+      <label class="field">
+        <span>Answer</span>
+        <textarea id="answer" rows="9" spellcheck="false" placeholder="The answer the model gave"></textarea>
+      </label>
+      <label class="field">
+        <span>Tool result <small id="source-note"></small></span>
+        <textarea id="source" rows="9" spellcheck="false" placeholder='The tool result the model was given: JSON, or plain text'></textarea>
+      </label>
+    </div>
+
+    <section class="result" aria-live="polite">
+      <p id="summary" class="summary"></p>
+      <div id="marked" class="marked"></div>
+      <ol id="notes" class="notes"></ol>
+    </section>
+
+    <section class="key">
+      <h2>What the colours mean</h2>
+      <dl>
+        <div><dt><span class="pill found">found</span></dt><dd>a value in the tool result gives it, allowing for the rounding the answer shows</dd></div>
+        <div><dt><span class="pill weak">weak</span></dt><dd>found, but proves little: a bare single digit, or a bare number several values give</dd></div>
+        <div><dt><span class="pill derived">derived</span></dt><dd>no value gives it, but two do: 1.43 kWh × 33p = £0.47</dd></div>
+        <div><dt><span class="pill near">near</span></dt><dd>close to a value, but not a rounding of it</dd></div>
+        <div><dt><span class="pill not_found">not found</span></dt><dd>nothing in the tool result is close; the nearest value is shown</dd></div>
+      </dl>
+    </section>
+  </main>
+</body>
+</html>

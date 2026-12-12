@@ -17,6 +17,12 @@ import (
 //	3 weak: a single digit (timing: home)
 func (m Mark) Explain() string {
 	text := strings.TrimSpace(m.Text)
+	switch {
+	case m.Status == Miscalculated:
+		return fmt.Sprintf("%s miscalculated: %s is %s", text, m.Equation.Working, m.Gives())
+	case m.Status == Derived && m.Equation != nil:
+		return fmt.Sprintf("%s derived: %s = %s (worked out in the answer)", text, m.Equation.Working, text)
+	}
 	if m.Match == nil {
 		return text + " not found"
 	}
@@ -60,6 +66,40 @@ func (m Mark) Explain() string {
 		return fmt.Sprintf("%s near %s (%s)", text, m.Shown(), where)
 	}
 	return fmt.Sprintf("%s not found; closest %s (%s)", text, m.Shown(), where)
+}
+
+// Gives is what the sum the answer writes out for m comes to, written as the answer writes m:
+// "$1,427" for "$1,625 - $198 = $1,472". Empty without an Equation.
+func (m Mark) Gives() string {
+	if m.Equation == nil {
+		return ""
+	}
+	return groupedLike(m.Number, format(m.Number, m.Equation.Gives))
+}
+
+// groupedLike groups the thousands of the number in s the way n's text does, if it does: "$1427"
+// becomes "$1,427" for an answer that writes "$1,472".
+func groupedLike(n Number, s string) string {
+	sep := ","
+	if n.DecimalComma {
+		sep = "."
+	}
+	if !strings.Contains(strings.TrimRight(n.Text, sep), sep) {
+		return s
+	}
+	start := strings.IndexFunc(s, unicode.IsDigit)
+	if start < 0 {
+		return s
+	}
+	end := start
+	for end < len(s) && s[end] >= '0' && s[end] <= '9' {
+		end++
+	}
+	whole := s[start:end]
+	for i := len(whole) - 3; i > 0; i -= 3 {
+		whole = whole[:i] + sep + whole[i:]
+	}
+	return s[:start] + whole + s[end:]
 }
 
 // Shown is the matched source value written the way the answer writes its number: "41.27%" for

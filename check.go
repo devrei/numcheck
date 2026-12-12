@@ -11,6 +11,9 @@ const (
 	Derived  Status = "derived"   // no source value gives it, but two of them do: 1.43 kWh × 33p
 	Near     Status = "near"      // within Tolerance of a source value, but not a rounding of it
 	NotFound Status = "not_found" // nothing close; Match, if any, is the closest value
+	// Miscalculated: the answer writes out a sum, "$1,625 - $1,327 = $289", and the sum is wrong
+	// (equation.go); Equation says what it comes to.
+	Miscalculated Status = "miscalculated"
 )
 
 // Mark is one number in the answer and what Check found for it.
@@ -30,6 +33,10 @@ type Mark struct {
 	// why it isn't more (confidence.go).
 	Confidence Confidence `json:"confidence,omitempty"`
 	Doubts     []Doubt    `json:"doubts,omitempty"`
+
+	// Equation is the sum the answer writes out to give this number, if any (equation.go). A
+	// Derived number with an Equation is worked out in the answer, and has no Match.
+	Equation *Equation `json:"equation,omitempty"`
 }
 
 // Match is the source value a number was compared with.
@@ -107,7 +114,9 @@ func CheckWith(answer string, sources []Source, opts Options) []Mark {
 	for i := range marks {
 		marks[i] = confide(marks[i], values)
 	}
-	return marks
+
+	// Step 8: the sums the answer writes out, checked.
+	return checkEquations(answer, marks)
 }
 
 // markBothReadings marks n, and when n is still read two ways, keeps the reading that marks better.

@@ -45,6 +45,7 @@ const (
 	IDNumberOnly      Doubt = "only the number of an identifier given" // "#7359776" for gift_card_7359776
 	WorkedOut         Doubt = "worked out from two values"             // derived
 	AddedUp           Doubt = "added up from values the answer lists"  // a sum of three or more
+	TimesCount        Doubt = "times a count the answer gives"         // a written sum, "$146 × 3 passengers" (equation.go)
 )
 
 // level is how far a doubt lowers confidence: Medium or Low.
@@ -74,6 +75,43 @@ func confide(m Mark, values []Value) Mark {
 	m.Confidence = High
 	for _, d := range m.Doubts {
 		if l := d.level(); l == Low || m.Confidence == High {
+			m.Confidence = l
+		}
+	}
+	return m
+}
+
+// confideSum gives a sum's result, worked out in the answer, the confidence of its least sure
+// number, with all their doubts: the arithmetic is checked exactly, so it adds none of its own.
+func confideSum(m Mark, marks []Mark, counts map[int]bool) Mark {
+	rank := map[Confidence]int{Low: 0, Medium: 1, High: 2}
+	m.Confidence = High
+	seen := map[Doubt]bool{}
+	add := func(d Doubt) {
+		if !seen[d] {
+			seen[d] = true
+			m.Doubts = append(m.Doubts, d)
+		}
+	}
+	for _, i := range m.Equation.Operands {
+		if counts[i] {
+			add(TimesCount)
+			if m.Confidence == High {
+				m.Confidence = Medium
+			}
+			continue
+		}
+		o := marks[tracedBy(marks, i)]
+		if rank[o.Confidence] < rank[m.Confidence] {
+			m.Confidence = o.Confidence
+		}
+		for _, d := range o.Doubts {
+			add(d)
+		}
+	}
+	if m.Ambiguous {
+		add(ReadTwoWays)
+		if l := ReadTwoWays.level(); l == Low || m.Confidence == High {
 			m.Confidence = l
 		}
 	}

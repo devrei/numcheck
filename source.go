@@ -65,9 +65,19 @@ var idKeyWords = map[string]bool{
 // "order_no", "room_nr". A key that is only "number" says nothing.
 var numberWords = map[string]bool{"number": true, "no": true, "nr": true, "num": true}
 
-// isIDKey reports whether a key's values name things. Words are split at anything but a letter or
-// digit, and where a lower-case letter meets a capital: "orderId" is "order", "id".
+// isIDKey reports whether a key's values name things.
 func isIDKey(key string) bool {
+	words := keyWords(key)
+	if len(words) == 0 {
+		return false
+	}
+	last := strings.ToLower(words[len(words)-1])
+	return idKeyWords[last] || numberWords[last] && len(words) > 1
+}
+
+// keyWords splits a key into its words, at anything but an ASCII letter or digit, and where a
+// lower-case letter meets a capital: "orderId" is "order", "Id".
+func keyWords(key string) []string {
 	var words []string
 	start := 0
 	for i, r := range key {
@@ -87,11 +97,7 @@ func isIDKey(key string) bool {
 	if start < len(key) {
 		words = append(words, key[start:])
 	}
-	if len(words) == 0 {
-		return false
-	}
-	last := strings.ToLower(words[len(words)-1])
-	return idKeyWords[last] || numberWords[last] && len(words) > 1
+	return words
 }
 
 var keyHints = map[string]hint{

@@ -87,13 +87,18 @@ const idKeyWords = new Set([
  * "order_no", "room_nr". A key that is only "number" says nothing. */
 const numberWords = new Set(["number", "no", "nr", "num"])
 
-/** Whether a key's values name things. Words are split at anything but an ASCII letter or digit,
- * and where a lower-case letter meets a capital: "orderId" is "order", "id". */
+/** Whether a key's values name things. */
 export function isIDKey(key: string): boolean {
-  const words = key.split(/[^A-Za-z0-9]+/).flatMap((w) => w.split(/(?<=[a-z])(?=[A-Z])/)).filter((w) => w !== "")
+  const words = keyWords(key)
   if (words.length === 0) return false
   const last = words[words.length - 1].toLowerCase()
   return idKeyWords.has(last) || numberWords.has(last) && words.length > 1
+}
+
+/** A key's words, split at anything but an ASCII letter or digit, and where a lower-case letter meets
+ * a capital: "orderId" is "order", "Id". */
+export function keyWords(key: string): string[] {
+  return key.split(/[^A-Za-z0-9]+/).flatMap((w) => w.split(/(?<=[a-z])(?=[A-Z])/)).filter((w) => w !== "")
 }
 
 /** Key words for an amount of money that don't say the currency: "price", "balance". A value

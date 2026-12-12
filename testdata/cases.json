@@ -1681,6 +1681,65 @@
      "status": "not_found"
     }
    ]
+  },
+  {
+   "name": "words: a fraction and a multiple",
+   "note": "'a third' is about 33%, near the 32.15% share; 'twice as much' is the 1432 Wh normal run over the 700 Wh eco run.",
+   "answer": "About a third of runs start in the evening, and a normal run uses twice as much energy as an eco run.",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "share_in_evening": 0.3215,
+      "wh_per_use": {
+       "eco": 700,
+       "normal": 1432
+      }
+     }
+    }
+   ],
+   "expect": [
+    {
+     "text": "a third",
+     "status": "near"
+    },
+    {
+     "text": "twice",
+     "status": "derived"
+    }
+   ]
+  },
+  {
+   "name": "words: Chinese numerals and parts",
+   "note": "三分之一 is one third; 百分之四十一 is 41%; 两倍 is twice.",
+   "answer": "大约三分之一在晚上开始，百分之四十一在下午开始，标准程序的耗电是节能程序的两倍。",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "share_in_evening": 0.3215,
+      "share_in_afternoon": 0.41,
+      "wh_per_use": {
+       "eco": 700,
+       "normal": 1432
+      }
+     }
+    }
+   ],
+   "expect": [
+    {
+     "text": "三分之一",
+     "status": "near"
+    },
+    {
+     "text": "百分之四十一",
+     "status": "found"
+    },
+    {
+     "text": "两倍",
+     "status": "derived"
+    }
+   ]
   }
  ]
 }

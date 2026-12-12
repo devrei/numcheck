@@ -2408,55 +2408,56 @@
    "answer": "7WPL39 (DEN → DFW → EWR):\n- Price per passenger: $77 + $94 = $171\n- Total for 2 passengers: $171 × 2 = $402\n\n3EMQJ6 (ORD → ATL → SEA → JFK → ORD):\n- Price for 1 passenger: $89 + $65 + $58 + $94 = $306\n\nTotal cost for all upcoming flights: $402 + $306 = $708",
    "sources": [
     {
-     "name": "get_reservation_details",
+     "name": "get_user_details",
      "data": {
-      "reservation_id": "7WPL39",
-      "cabin": "basic_economy",
-      "flights": [
+      "reservations": [
        {
-        "origin": "DEN",
-        "destination": "DFW",
-        "flight_number": "HAT246",
-        "price": 77
+        "reservation_id": "7WPL39",
+        "cabin": "basic_economy",
+        "flights": [
+         {
+          "origin": "DEN",
+          "destination": "DFW",
+          "flight_number": "HAT246",
+          "price": 77
+         },
+         {
+          "origin": "DFW",
+          "destination": "EWR",
+          "flight_number": "HAT142",
+          "price": 94
+         }
+        ]
        },
        {
-        "origin": "DFW",
-        "destination": "EWR",
-        "flight_number": "HAT142",
-        "price": 94
-       }
-      ]
-     }
-    },
-    {
-     "name": "get_reservation_details",
-     "data": {
-      "reservation_id": "3EMQJ6",
-      "cabin": "basic_economy",
-      "flights": [
-       {
-        "origin": "ORD",
-        "destination": "ATL",
-        "flight_number": "HAT223",
-        "price": 89
-       },
-       {
-        "origin": "ATL",
-        "destination": "SEA",
-        "flight_number": "HAT239",
-        "price": 65
-       },
-       {
-        "origin": "SEA",
-        "destination": "JFK",
-        "flight_number": "HAT021",
-        "price": 58
-       },
-       {
-        "origin": "JFK",
-        "destination": "ORD",
-        "flight_number": "HAT079",
-        "price": 94
+        "reservation_id": "3EMQJ6",
+        "cabin": "basic_economy",
+        "flights": [
+         {
+          "origin": "ORD",
+          "destination": "ATL",
+          "flight_number": "HAT223",
+          "price": 89
+         },
+         {
+          "origin": "ATL",
+          "destination": "SEA",
+          "flight_number": "HAT239",
+          "price": 65
+         },
+         {
+          "origin": "SEA",
+          "destination": "JFK",
+          "flight_number": "HAT021",
+          "price": 58
+         },
+         {
+          "origin": "JFK",
+          "destination": "ORD",
+          "flight_number": "HAT079",
+          "price": 94
+         }
+        ]
        }
       ]
      }

@@ -1,6 +1,6 @@
 {
   "name": "numcheck",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Checks every number in an AI answer against the tool results the model was given. TypeScript port of the Go library.",
   "license": "MIT",
   "repository": {

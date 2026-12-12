@@ -239,7 +239,11 @@ func notes(w io.Writer, s style, marks []numcheck.Mark, listed []int) {
 		}
 		readAs := ""
 		if m.Ambiguous && m.Other != nil {
-			readAs = fmt.Sprintf("%sread as %s; could also be %s%s", s.dim, num(m.Value), num(m.Other.Value), s.reset)
+			used, other := num(m.Value), num(m.Other.Value)
+			if m.Kind == numcheck.Date {
+				used, other = m.ISO, m.Other.ISO // 07/01/2015: 2015-01-07 or 2015-07-01
+			}
+			readAs = fmt.Sprintf("%sread as %s; could also be %s%s", s.dim, used, other, s.reset)
 		}
 		if m.Status == numcheck.Derived {
 			with := m.Match.With.Path

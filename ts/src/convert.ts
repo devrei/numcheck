@@ -76,7 +76,7 @@ export function candidates(n: Num, v: Value): Candidate[] {
       if (v.kind === "time") return same
       break
     case "multiple":
-      if (v.kind === "share") return same // a ratio: "twice as much" against ratio 2.03
+      if (v.kind === "share" || v.kind === "multiple") return same // a ratio: "twice as much" against ratio 2.03; "3x" against "3x"
       break
     case "plain": {
       if (v.kind === "percent" || v.kind === "money" || v.kind === "time") return same // "33" may be 33p written without its unit

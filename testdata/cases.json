@@ -2223,6 +2223,40 @@
      "status": "derived"
     }
    ]
+  },
+  {
+   "name": "τ-bench: product options",
+   "note": "From a τ-bench retail conversation (MIT licence), trimmed. Options are strings like \"10x\"; a multiple in the answer is compared with a multiple in the source. \"20MP\" is read as a word, not a number, like \"A4\".",
+   "answer": "The new camera has 20MP resolution and 10x zoom (item 9228757377).",
+   "sources": [
+    {
+     "name": "get_product_details",
+     "data": {
+      "name": "Digital Camera",
+      "variants": {
+       "9228757377": {
+        "item_id": "9228757377",
+        "options": {
+         "resolution": "20MP",
+         "zoom": "10x",
+         "storage": "SD card"
+        },
+        "price": 3066.23
+       }
+      }
+     }
+    }
+   ],
+   "expect": [
+    {
+     "text": "10x",
+     "status": "found"
+    },
+    {
+     "text": "9228757377",
+     "status": "found"
+    }
+   ]
   }
  ]
 }

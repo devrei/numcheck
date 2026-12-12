@@ -111,8 +111,8 @@ func candidates(n Number, v Value) []candidate {
 			return same
 		}
 	case Multiple:
-		if v.Kind == Share {
-			return same // a ratio: "twice as much" against ratio 2.03
+		if v.Kind == Share || v.Kind == Multiple {
+			return same // a ratio: "twice as much" against ratio 2.03; "3x" against "3x"
 		}
 	case Plain:
 		switch {

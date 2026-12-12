@@ -69,7 +69,7 @@ Answers don't always come in English. numcheck reads:
 
 `testdata/cases.json` has an answer in each of 44 languages: English, German, French, Spanish, Portuguese, Italian, Dutch, Swedish, Norwegian, Danish, Finnish, Polish, Czech, Slovak, Hungarian, Romanian, Bulgarian, Russian, Ukrainian, Serbian, Croatian, Greek, Turkish, Arabic, Persian, Hebrew, Hindi, Marathi, Bengali, Urdu, Tamil, Telugu, Thai, Vietnamese, Indonesian, Malay, Filipino, Swahili, Chinese (Simplified and Traditional), Japanese, Korean, Kazakh and Georgian.
 
-`1,234` is 1234 in English and 1.234 in German. numcheck settles it from the answer's other numbers (`3,4` elsewhere means decimal commas), and when nothing settles it, reads it both ways and keeps the reading a source gives, noting which. A model may answer in a language nobody expected, so this is the default; `-decimal point` or `-decimal comma` (`Options.Decimal` in Go) fixes it instead. Dates like `07/01/2015` work the same way: settled by the answer's other dates, otherwise read both ways; `-dates day` or `-dates month` (`Options.DateOrder`) fixes the order.
+`1,234` is 1234 in English and 1.234 in German. numcheck settles it from the answer's other numbers (`3,4` elsewhere means decimal commas; `$1,000` means a decimal point, since money has no three-decimal reading), and when nothing settles it, reads it both ways and keeps the reading a source gives, noting which. A model may answer in a language nobody expected, so this is the default; `-decimal point` or `-decimal comma` (`Options.Decimal` in Go) fixes it instead. Dates like `07/01/2015` work the same way: settled by the answer's other dates, otherwise read both ways; `-dates day` or `-dates month` (`Options.DateOrder`) fixes the order.
 
 ## Library
 

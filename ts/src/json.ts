@@ -51,6 +51,7 @@ function matchJSON(m: MatchState): Match {
   put(out, "unsigned", m.unsigned)
   put(out, "op", m.op)
   if (m.with) out.with = valueJSON(m.with)
+  if (m.more?.length) out.more = m.more.map(valueJSON)
   put(out, "working", m.working)
   return out
 }

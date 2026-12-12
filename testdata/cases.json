@@ -2170,6 +2170,59 @@
      "status": "not_found"
     }
    ]
+  },
+  {
+   "name": "τ-bench: a total of several items",
+   "note": "From a τ-bench retail conversation (MIT licence), trimmed. $728.04 is the sum of the three prices the answer lists, so it is derived; a sum of three or more counts only from numbers the answer itself quotes, one after another.",
+   "answer": "I can return the two keyboards ($186.06 and $202.13) and the smart watch ($339.85). Total refund would be $728.04.",
+   "sources": [
+    {
+     "name": "get_order_details",
+     "data": {
+      "order_id": "#W2091016",
+      "items": [
+       {
+        "name": "Mechanical Keyboard",
+        "item_id": "9690244451",
+        "price": 186.06
+       },
+       {
+        "name": "Mechanical Keyboard",
+        "item_id": "1340995114",
+        "price": 202.13
+       },
+       {
+        "name": "Smart Watch",
+        "item_id": "1631806422",
+        "price": 339.85
+       },
+       {
+        "name": "Water Bottle",
+        "item_id": "5758737025",
+        "price": 45.09
+       }
+      ]
+     }
+    }
+   ],
+   "expect": [
+    {
+     "text": "$186.06",
+     "status": "found"
+    },
+    {
+     "text": "$202.13",
+     "status": "found"
+    },
+    {
+     "text": "$339.85",
+     "status": "found"
+    },
+    {
+     "text": "$728.04",
+     "status": "derived"
+    }
+   ]
   }
  ]
 }

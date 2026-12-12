@@ -35,11 +35,14 @@ func (m Mark) Explain() string {
 		where = "read as " + format(Number{Kind: m.Kind}, m.Value) + "; " + where // "a third": 33%
 	}
 	if m.Status == Derived {
-		with := m.Match.With.Path
-		if m.Match.With.Source != m.Match.Source {
-			with = m.Match.With.Source + ": " + with
+		for _, v := range append([]Value{*m.Match.With}, m.Match.More...) {
+			with := v.Path
+			if v.Source != m.Match.Source {
+				with = v.Source + ": " + with
+			}
+			where += " " + string(m.Match.Op) + " " + with
 		}
-		return fmt.Sprintf("%s derived: %s = %s (%s %s %s)", text, m.Match.Working, m.Shown(), where, m.Match.Op, with)
+		return fmt.Sprintf("%s derived: %s = %s (%s)", text, m.Match.Working, m.Shown(), where)
 	}
 	if r := m.Match.Rewritten(); r != "" {
 		where += ", " + r

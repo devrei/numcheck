@@ -13,7 +13,7 @@
 // When several pairs fit, the pair using more values the answer quotes elsewhere wins (a model
 // working something out tends to use figures it has just given), then the closer one.
 
-import type { MatchState } from "./check.ts"
+import type { MarkState, MatchState } from "./check.ts"
 import { sourceText } from "./explain.ts"
 import type { Num } from "./extract.ts"
 import { compare } from "./match.ts"
@@ -134,4 +134,44 @@ export function derive(n: Num, values: Value[], quoted: Set<string>): MatchState
     })
   })
   return best
+}
+
+/** A run of three or more numbers the answer quotes, one after another, that add up to n, the
+ * answer's number at marks[self]: "$186.06, $202.13 and $339.85: $728.04 in all". Two values come
+ * from any in the source (derive), but a total of more comes only from numbers the answer itself
+ * lists, in the order it lists them: so many values sum to almost anything. Only found numbers of
+ * n's measure count, read as their source values. */
+export function sumOfQuoted(n: Num, marks: MarkState[], self: number): MatchState | undefined {
+  const want = quantityOf(n)
+  if (!want) return undefined
+  const items: Operand[] = []
+  marks.forEach((m, j) => {
+    if (j === self || m.status !== "found" || !m.match || m.match.unsigned) return
+    const q = valueQuantity(m.match)
+    if (q && q.measure === moneyIn("") && isMoney(want.measure)) {
+      q.measure = want.measure // money in no named currency is taken to be the answer's
+    }
+    if (q && q.measure === want.measure) items.push({ v: m.match, q, base: m.match.value * q.factor })
+  })
+  for (let a = 0; a < items.length; a++) {
+    let sum = 0
+    for (let b = a; b < items.length; b++) {
+      sum += items[b].base
+      if (b - a < 2) continue
+      const as = sum / want.factor
+      if (compare(n, as)[0] !== "found") continue
+      const run = items.slice(a, b + 1).map((it) => valueOf(it.v))
+      return {
+        ...run[0], as, how: "", unsigned: false, op: "+", with: run[1], more: run.slice(2),
+        working: run.map(sourceText).join(" + "),
+      }
+    }
+  }
+  return undefined
+}
+
+/** The source value a match came from, without what the match adds. */
+function valueOf(m: Value): Value {
+  const { as: _as, how: _how, unsigned: _u, op: _op, with: _w, more: _m, working: _wk, ...v } = m as MatchState
+  return v
 }

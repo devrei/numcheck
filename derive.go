@@ -1,6 +1,9 @@
 package numcheck
 
-import "math"
+import (
+	"math"
+	"strings"
+)
 
 // Step 6: look for numbers worked out from two source values.
 //
@@ -176,4 +179,53 @@ func derive(n Number, values []Value, quoted map[ValueKey]bool) *Match {
 		}
 	}
 	return best
+}
+
+// sumOfQuoted finds a run of three or more numbers the answer quotes, one after another, that add
+// up to n, the answer's number at marks[self]: "$186.06, $202.13 and $339.85: $728.04 in all".
+// Two values come from any in the source (derive), but a total of more comes only from numbers
+// the answer itself lists, in the order it lists them: so many values sum to almost anything.
+// Only found numbers of n's measure count, read as their source values.
+func sumOfQuoted(n Number, marks []Mark, self int) *Match {
+	want, ok := quantityOf(n)
+	if !ok {
+		return nil
+	}
+	var items []operand
+	for j, m := range marks {
+		if j == self || m.Status != Found || m.Match == nil || m.Match.Unsigned {
+			continue
+		}
+		q, ok := valueQuantity(m.Match.Value)
+		if ok && q.measure == moneyIn("") && want.measure.isMoney() {
+			q.measure = want.measure // money in no named currency is taken to be the answer's
+		}
+		if ok && q.measure == want.measure {
+			items = append(items, operand{m.Match.Value, q, m.Match.Value.Value * q.factor})
+		}
+	}
+	for a := range items {
+		sum := 0.0
+		for b := a; b < len(items); b++ {
+			sum += items[b].base
+			if b-a < 2 {
+				continue
+			}
+			as := sum / want.factor
+			if st, _ := compare(n, as); st == Found {
+				run := items[a : b+1]
+				working := make([]string, len(run))
+				more := make([]Value, 0, len(run)-2)
+				for k, it := range run {
+					working[k] = it.v.SourceText()
+					if k >= 2 {
+						more = append(more, it.v)
+					}
+				}
+				with := run[1].v
+				return &Match{Value: run[0].v, With: &with, More: more, Op: Plus, As: as, Working: strings.Join(working, " + ")}
+			}
+		}
+	}
+	return nil
 }

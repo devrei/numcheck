@@ -8,7 +8,7 @@ import { reading, readingNow, settle } from "./decimal.ts"
 import type { DateOrder } from "./dates.ts"
 import { settleDates } from "./dates.ts"
 import type { Op } from "./derive.ts"
-import { derive } from "./derive.ts"
+import { derive, sumOfQuoted } from "./derive.ts"
 import type { Kind, Num } from "./extract.ts"
 import { extractNumbers } from "./extract.ts"
 import type { Role } from "./identifiers.ts"
@@ -83,9 +83,11 @@ export interface Match extends ValueJSON {
   how?: Conversion
   /** The source value is negative and the answer writes it without its sign ("fell 5%"). */
   unsigned?: boolean
-  /** For a derived number only: the value above is the first operand, with the second. */
+  /** For a derived number only: the value above is the first operand, with the second, and more
+   * any others (a sum of several values the answer quotes, derive.ts). */
   op?: Op
   with?: ValueJSON
+  more?: ValueJSON[]
   /** "1.43 kWh × 33p", each value as its source has it. */
   working?: string
 }
@@ -108,6 +110,7 @@ export interface MatchState extends Value {
   unsigned: boolean
   op?: Op
   with?: Value
+  more?: Value[]
   working?: string
 }
 
@@ -139,10 +142,17 @@ export function checkStates(answer: string, sources: Source[], options: Options 
   // Step 5: found numbers that prove little become weak.
   marks = marks.map((m) => markWeak(m, values))
 
-  // Step 6: numbers not found may be worked out from two values. Values the answer quotes
-  // elsewhere are preferred, so collect those first (weak numbers don't count as quotes).
+  // Step 6: numbers not found may be worked out from two values, or be the sum of several the
+  // answer quotes. Values the answer quotes elsewhere are preferred, so collect those first (weak
+  // numbers don't count as quotes).
   const quoted = quotedValues(marks)
-  marks = marks.map((m) => (m.status === "not_found" ? deriveMark(m, values, quoted) : m))
+  marks.forEach((m, i) => {
+    if (m.status === "not_found") marks[i] = deriveMark(m, values, quoted)
+    if (marks[i].status === "not_found") {
+      const s = sumOfQuoted(marks[i], marks, i)
+      if (s) marks[i] = { ...marks[i], status: "derived", match: s }
+    }
+  })
 
   // Step 7: how much each mark proves.
   return marks.map((m) => confide(m, values))

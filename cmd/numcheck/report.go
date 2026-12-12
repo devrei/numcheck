@@ -246,12 +246,16 @@ func notes(w io.Writer, s style, marks []numcheck.Mark, listed []int) {
 			readAs = fmt.Sprintf("%sread as %s; could also be %s%s", s.dim, used, other, s.reset)
 		}
 		if m.Status == numcheck.Derived {
-			with := m.Match.With.Path
-			if m.Match.With.Source != m.Match.Source {
-				with = m.Match.With.Source + s.dim + " › " + s.reset + with
+			paths := m.Match.Path
+			for _, v := range append([]numcheck.Value{*m.Match.With}, m.Match.More...) {
+				with := v.Path
+				if v.Source != m.Match.Source {
+					with = v.Source + s.dim + " › " + s.reset + with
+				}
+				paths += fmt.Sprintf(" %s%s%s %s", s.dim, m.Match.Op, s.reset, with)
 			}
 			fmt.Fprintf(w, "%s%s %s= %s%s\n", lead, m.Match.Working, s.dim, s.reset, m.Shown())
-			fmt.Fprintf(w, "%s%s%s › %s%s %s%s%s %s\n", indent, m.Match.Source, s.dim, s.reset, m.Match.Path, s.dim, m.Match.Op, s.reset, with)
+			fmt.Fprintf(w, "%s%s%s › %s%s\n", indent, m.Match.Source, s.dim, s.reset, paths)
 			if readAs != "" {
 				fmt.Fprintln(w, indent+readAs)
 			}

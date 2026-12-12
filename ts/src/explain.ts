@@ -19,9 +19,10 @@ export function explain(m: Mark): string {
   if (m.ambiguous) where = "read as " + (m.kind === "date" ? m.iso : formatFloat(m.value)) + "; " + where // 07/01/2015 read as 2015-01-07
   if (m.words) where = "read as " + format({ kind: m.kind, decimals: 0 }, m.value) + "; " + where // "a third": 33%
   if (m.status === "derived") {
-    const w = m.match.with!
-    const withText = w.source !== m.match.source ? w.source + ": " + w.path : w.path
-    return `${text} derived: ${m.match.working} = ${shown(m)} (${where} ${m.match.op} ${withText})`
+    for (const w of [m.match.with!, ...(m.match.more ?? [])]) {
+      where += ` ${m.match.op} ` + (w.source !== m.match.source ? w.source + ": " + w.path : w.path)
+    }
+    return `${text} derived: ${m.match.working} = ${shown(m)} (${where})`
   }
   const r = rewritten(m.match)
   if (r !== "") where += ", " + r

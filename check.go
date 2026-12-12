@@ -40,10 +40,12 @@ type Match struct {
 	// Unsigned: the source value is negative and the answer writes it without its sign ("fell 5%").
 	Unsigned bool `json:"unsigned,omitempty"`
 
-	// For a derived number only: Value is the first operand, With the second.
-	Op      Op     `json:"op,omitempty"`
-	With    *Value `json:"with,omitempty"`
-	Working string `json:"working,omitempty"` // "1.43 kWh × 33p", each value as its source has it
+	// For a derived number only: Value is the first operand, With the second, and More any others
+	// (a sum of several values the answer quotes, derive.go).
+	Op      Op      `json:"op,omitempty"`
+	With    *Value  `json:"with,omitempty"`
+	More    []Value `json:"more,omitempty"`
+	Working string  `json:"working,omitempty"` // "1.43 kWh × 33p", each value as its source has it
 }
 
 // Options change how Check reads an answer. The zero value is the default.
@@ -80,12 +82,18 @@ func CheckWith(answer string, sources []Source, opts Options) []Mark {
 		marks[i] = markWeak(marks[i], values)
 	}
 
-	// Step 6: numbers not found may be worked out from two values. Values the answer quotes
-	// elsewhere are preferred, so collect those first (weak numbers don't count as quotes).
+	// Step 6: numbers not found may be worked out from two values, or be the sum of several the
+	// answer quotes. Values the answer quotes elsewhere are preferred, so collect those first (weak
+	// numbers don't count as quotes).
 	quoted := quotedValues(marks)
 	for i := range marks {
 		if marks[i].Status == NotFound {
 			marks[i] = deriveMark(marks[i], values, quoted)
+		}
+		if marks[i].Status == NotFound {
+			if s := sumOfQuoted(marks[i].Number, marks, i); s != nil {
+				marks[i] = Mark{Number: marks[i].Number, Status: Derived, Match: s, Ambiguous: marks[i].Ambiguous}
+			}
 		}
 	}
 

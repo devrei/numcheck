@@ -44,6 +44,7 @@ const (
 	BareIdentifier    Doubt = "a bare number matched an identifier"    // "Order 1043" for order_id 1043
 	IDNumberOnly      Doubt = "only the number of an identifier given" // "#7359776" for gift_card_7359776
 	WorkedOut         Doubt = "worked out from two values"             // derived
+	AddedUp           Doubt = "added up from values the answer lists"  // a sum of three or more
 )
 
 // level is how far a doubt lowers confidence: Medium or Low.
@@ -87,7 +88,11 @@ func doubts(m Mark, values []Value) []Doubt {
 	}
 	switch {
 	case m.Status == Derived:
-		out = append(out, WorkedOut)
+		if len(m.Match.More) > 0 {
+			out = append(out, AddedUp)
+		} else {
+			out = append(out, WorkedOut)
+		}
 	case m.Status == Found && m.Match != nil: // a weak number's reason already says it all
 		out = append(out, matchDoubts(m, values)...)
 	}

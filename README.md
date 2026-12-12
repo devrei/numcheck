@@ -8,7 +8,7 @@ Each number in the answer is marked:
 
 - **found**: it matches a value in the tool results, allowing for the rounding the answer shows
 - **weak**: found, but proves little: a bare single digit, or a bare number several values give ("It ran 3 times": most tool results hold a 3 somewhere)
-- **derived**: no value gives it, but two do: 1.43 kWh × 33p = £0.47
+- **derived**: no value gives it, but two do (1.43 kWh × 33p = £0.47), or it totals several the answer lists ($186.06 + $202.13 + $339.85 = $728.04)
 - **near**: it is close to a value but doesn't match it
 - **not found**: nothing in the tool results is close; the nearest value is reported
 
@@ -46,7 +46,7 @@ numcheck examples/dishwasher/answer-1.txt examples/dishwasher/appliance_timing.j
 
 The answer is printed with each number coloured: green when found, grey when weak, blue when derived, amber when near, red when not found. Each number that isn't found gets a note: the closest value and where it is in the tool result, or for a derived number the working. `-all` notes every number, `-json` prints the marks for scripts, and the exit status is 1 when any number is not found, so the command can fail a CI step.
 
-A derived number must come from two values whose units are known and fit together (kWh × price, a share of an amount, a sum or difference of like values, a ratio of like values), and must round exactly to the answer's number; otherwise two of a few hundred values would match almost anything by chance. When several pairs fit, the one using values the answer quotes elsewhere wins.
+A derived number must come from two values whose units are known and fit together (kWh × price, a share of an amount, a sum or difference of like values, a ratio of like values), and must round exactly to the answer's number; otherwise two of a few hundred values would match almost anything by chance. When several pairs fit, the one using values the answer quotes elsewhere wins. A total of three or more values counts only when the answer lists them, one after another, so it can't be assembled from the source by chance.
 
 Signs count: `-5%`, `−£12.50`, `+5%`, "minus 3 kWh". An answer that writes a sign must match it, so `+5%` is not found against a source's −0.05. One that doesn't may match a negative value, as prose does ("use fell 5%"), and the note says the sign was dropped. `4-7 p.m.` is still a range, `10 − 3` a sum and `COVID-19` a name.
 

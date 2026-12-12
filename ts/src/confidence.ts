@@ -37,6 +37,7 @@ export type Doubt =
   | "a bare number matched an identifier" // "Order 1043" for order_id 1043
   | "only the number of an identifier given" // "#7359776" for gift_card_7359776
   | "worked out from two values" // derived
+  | "added up from values the answer lists" // a sum of three or more
 
 /** How far a doubt lowers confidence. */
 function level(d: Doubt): "medium" | "low" {
@@ -65,7 +66,9 @@ export function confide(m: MarkState, values: Value[]): MarkState {
 function doubts(m: MarkState, values: Value[]): Doubt[] {
   const out: Doubt[] = []
   if (m.status === "weak") out.push(m.weak_because as Doubt)
-  if (m.status === "derived") out.push("worked out from two values")
+  if (m.status === "derived") {
+    out.push(m.match?.more?.length ? "added up from values the answer lists" : "worked out from two values")
+  }
   else if (m.status === "found" && m.match) out.push(...matchDoubts(m, values)) // a weak number's reason already says it all
   if (m.match?.unsigned) out.push("sign left off")
   if (m.words) out.push("read from words")

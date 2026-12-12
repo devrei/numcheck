@@ -6,7 +6,8 @@
 //
 // For each language numcheck reads, it takes CLDR's Gregorian month names, wide and abbreviated, in
 // both the format and the stand-alone forms (Russian "января" and "январь"), in lower case and
-// without a final dot. Full names and abbreviations go in separate tables: dates.go reads an
+// without a final dot, in both of Unicode's spellings of Indic letters with a nukta (see
+// nuktaLetters). Full names and abbreviations go in separate tables: dates.go reads an
 // abbreviation only with a year or a dot, since many are words too ("set", "out", "gen"). A name
 // that means different months in different languages (Croatian "listopad" is October, Polish and
 // Czech November) is left out, and the tables say which.
@@ -46,13 +47,15 @@ func main() {
 			fmt.Fprintln(os.Stderr, loc+":", err)
 			os.Exit(1)
 		}
-		for name, n := range names {
-			month := n.month
-			full[name] = full[name] || n.full
-			if months[name] == nil {
-				months[name] = map[int][]string{}
+		for written, n := range names {
+			for _, name := range spellings(written) {
+				month := n.month
+				full[name] = full[name] || n.full
+				if months[name] == nil {
+					months[name] = map[int][]string{}
+				}
+				months[name][month] = append(months[name][month], loc)
 			}
-			months[name][month] = append(months[name][month], loc)
 		}
 	}
 
@@ -175,6 +178,30 @@ func fetch(loc string) (map[string]entry, error) {
 		}
 	}
 	return out, nil
+}
+
+// nuktaLetters are the Indic letters Unicode writes two ways: as one character, or as a letter and
+// a nukta. The two are the same text (canonical equivalence), and each turns up: CLDR writes
+// Bengali জানুয়ারি with য + nukta, many texts with য় as one character.
+var nuktaLetters = map[string]string{
+	"\u0958": "\u0915\u093C", "\u0959": "\u0916\u093C", "\u095A": "\u0917\u093C", "\u095B": "\u091C\u093C", // Devanagari
+	"\u095C": "\u0921\u093C", "\u095D": "\u0922\u093C", "\u095E": "\u092B\u093C", "\u095F": "\u092F\u093C",
+	"\u09DC": "\u09A1\u09BC", "\u09DD": "\u09A2\u09BC", "\u09DF": "\u09AF\u09BC", // Bengali
+}
+
+// spellings is a month name in each way Unicode may write it: as given, and with its nukta
+// letters as one character or as two.
+func spellings(name string) []string {
+	composed, decomposed := name, name
+	for one, two := range nuktaLetters {
+		composed = strings.ReplaceAll(composed, two, one)
+		decomposed = strings.ReplaceAll(decomposed, one, two)
+	}
+	out := []string{decomposed}
+	if composed != decomposed {
+		out = append(out, composed)
+	}
+	return out
 }
 
 // jsString writes s as a JavaScript string literal.

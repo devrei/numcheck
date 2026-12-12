@@ -34,6 +34,7 @@ type Number struct {
 	Kind     Kind    `json:"kind"`
 	Unit     string  `json:"unit,omitempty"`   // "£", "€", "p", "kWh", ...
 	Approx   bool    `json:"approx,omitempty"` // "about", "roughly", "~" just before it; always for fractions in words
+	Signed   bool    `json:"signed,omitempty"` // written with a sign: "-5%", "+5%", "minus 3" (sign.go); Value carries it
 	Words    bool    `json:"words,omitempty"`  // written in words or parts ("a third", "twice", "3分の1"); Value is what they mean
 
 	// DecimalComma: the number is read with a decimal comma, "1,5" or "1.234,56".
@@ -204,7 +205,7 @@ func extractASCII(text string) []Number {
 	sortByStart(out)
 	out = joinSpaceGroup(text, out)
 	shareRanges(text, out)
-	return mergeUnitParts(text, out)
+	return withSigns(text, mergeUnitParts(text, out)) // "-5%", "minus 3" (sign.go)
 }
 
 // readingAt reads the number starting at start, trying readingsAt in order, and returns the

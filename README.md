@@ -1,5 +1,7 @@
 # numcheck
 
+[![Tests](https://github.com/devrei/numcheck/actions/workflows/tests.yml/badge.svg)](https://github.com/devrei/numcheck/actions/workflows/tests.yml)
+
 Checks every number in an AI answer against the tool results the model was given.
 
 Each number in the answer is marked:

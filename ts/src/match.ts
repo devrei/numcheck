@@ -58,7 +58,7 @@ export function mark(n: Num, values: Value[]): MarkState {
     for (const c of signedCandidates(n, v)) {
       const [st, g] = compare(n, c.as)
       if (!best.match || better(st, c, g, best.status, bestC!, bestGap)) {
-        best = { ...unmarked(n), status: st, match: { ...v, as: c.as, how: c.how, unsigned: c.unsigned } }
+        best = { ...unmarked(n), status: st, match: { ...v, as: c.as, how: c.how, unsigned: c.unsigned, ...(c.brackets ? { brackets: true } : {}) } }
         bestC = c
         bestGap = g
       }

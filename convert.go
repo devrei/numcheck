@@ -52,18 +52,20 @@ type candidate struct {
 type signed struct {
 	candidate
 	unsigned bool // a negative value written without its sign: "fell 5%" for -0.05
+	brackets bool // a negative value written in brackets, as accounts do: "(£12)" for -12
 }
 
 // signedCandidates are the candidates for v, plus, when v is negative and the answer wrote n
 // without a sign, each of them without the minus: an answer says "fell 5%" or "a loss of £3" where
-// the source has -0.05 or -3. An answer that writes a sign must match it: "+5%" is not -5%.
+// the source has -0.05 or -3. Money in brackets, "(£12)", is the way accounts write a negative, so
+// its sign isn't left off. An answer that writes a sign must match it: "+5%" is not -5%.
 func signedCandidates(n Number, v Value) []signed {
 	var out []signed
 	for _, c := range candidates(n, v) {
-		out = append(out, signed{c, false})
+		out = append(out, signed{c, false, false})
 		if !n.Signed && v.Value < 0 {
 			c.as = -c.as
-			out = append(out, signed{c, true})
+			out = append(out, signed{c, !n.Brackets, n.Brackets})
 		}
 	}
 	return out

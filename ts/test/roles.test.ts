@@ -135,3 +135,16 @@ test("confidence and doubts", () => {
     assert.equal(got, want, answer)
   }
 })
+
+test("money in brackets matches a negative value without doubting its sign", () => {
+  const src = [{ name: "t", data: { balance_gbp: -12.5, fee_gbp: 12 } }]
+  for (const [answer, want] of Object.entries({
+    "Balance (£12.50).": "£12.50 found (t: balance_gbp, -12.5 written in brackets) high",
+    "The fee (£12) is due.": "£12 found (t: fee_gbp) high",
+    "Balance £12.50.": "£12.50 found (t: balance_gbp, -12.5 without its sign) medium",
+    "Balance (12.50).": "12.50 found (t: balance_gbp, -12.5 without its sign) medium",
+  })) {
+    const [m] = check(answer, src)
+    assert.equal(explain(m) + " " + m.confidence, want, answer)
+  }
+})

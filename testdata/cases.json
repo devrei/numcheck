@@ -2257,6 +2257,35 @@
      "status": "found"
     }
    ]
+  },
+  {
+   "name": "signs: money in brackets",
+   "note": "Accounts write a loss in brackets, \"(£1,250.00)\"; it matches the negative value without the doubt that its sign was left off. A currency may also come before the sign, \"£-80.00\". Made-up data.",
+   "answer": "Net result for the quarter: (£1,250.00). Adjustments of £-80.00 were posted, and the fee (£35.00) is included.",
+   "sources": [
+    {
+     "name": "ledger",
+     "data": {
+      "net_gbp": -1250,
+      "adjustments_gbp": -80,
+      "fee_gbp": 35
+     }
+    }
+   ],
+   "expect": [
+    {
+     "text": "£1,250.00",
+     "status": "found"
+    },
+    {
+     "text": "£-80.00",
+     "status": "found"
+    },
+    {
+     "text": "£35.00",
+     "status": "found"
+    }
+   ]
   }
  ]
 }

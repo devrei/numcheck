@@ -80,3 +80,23 @@ func TestCheckSigns(t *testing.T) {
 		}
 	}
 }
+
+// Money in brackets, "(£12.50)", may be a loss as accounts write it or an aside in prose: it
+// matches a negative value without the doubt that its sign was left off, and a positive one too.
+func TestCheckBrackets(t *testing.T) {
+	var data any
+	json.Unmarshal([]byte(`{"balance_gbp":-12.5,"fee_gbp":12}`), &data)
+	sources := []Source{{Name: "t", Data: data}}
+	want := map[string]string{
+		"Balance (£12.50).":     "£12.50 found (t: balance_gbp, -12.5 written in brackets) high",
+		"The fee (£12) is due.": "£12 found (t: fee_gbp) high",
+		"Balance £12.50.":       "£12.50 found (t: balance_gbp, -12.5 without its sign) medium",
+		"Balance (12.50).":      "12.50 found (t: balance_gbp, -12.5 without its sign) medium",
+	}
+	for answer, w := range want {
+		m := Check(answer, sources)[0]
+		if got := m.Explain() + " " + string(m.Confidence); got != w {
+			t.Errorf("%s\n got  %q\n want %q", answer, got, w)
+		}
+	}
+}

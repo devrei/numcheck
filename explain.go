@@ -86,6 +86,9 @@ func (m Match) Rewritten() string {
 	if m.Unsigned {
 		parts = append(parts, "without its sign")
 	}
+	if m.Brackets {
+		parts = append(parts, "written in brackets")
+	}
 	if len(parts) == 0 {
 		return ""
 	}

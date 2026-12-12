@@ -10,7 +10,7 @@ import { mergeUnitParts, scaleOf, scalePattern } from "./scale.ts"
 import type { Role } from "./identifiers.ts"
 import { identifiers } from "./identifiers.ts"
 import { inside, isoPositions, withPositions } from "./positions.ts"
-import { withSigns } from "./sign.ts"
+import { inBrackets, withSigns } from "./sign.ts"
 import { charAt, charBefore, isDigit, trimSpace, wordLetter } from "./text.ts"
 import {
   afternoonBeforeRe, alternation, clockWords, contains, hedged, hoursNotClock, isClockWord, isPercentWord,
@@ -46,6 +46,8 @@ export interface Num {
   approx: boolean
   /** Written with a sign: "-5%", "+5%", "minus 3" (sign.ts); value carries it. */
   signed: boolean
+  /** Money in round brackets, as accounts write a loss: "(£12)"; value stays positive (sign.ts). */
+  brackets: boolean
   /** Written in words or parts ("a third", "twice", "3分の1"); value is what they mean. */
   words: boolean
   /** Read with a decimal comma, "1,5" or "1.234,56". */
@@ -69,7 +71,7 @@ export interface Num {
 export function newNum(text: string, start: number, end: number, fields: Partial<Num> = {}): Num {
   return {
     text: text.slice(start, end), start, end, value: 0, decimals: 0, kind: "plain", role: "", iso: "", unit: "",
-    approx: false, signed: false, words: false, decimal_comma: false, scale: 0,
+    approx: false, signed: false, brackets: false, words: false, decimal_comma: false, scale: 0,
     shows: "", dateOrder: "", cjkUnit: false, ...fields,
   }
 }
@@ -214,6 +216,7 @@ function extractASCII(text: string): Num[] {
   out = joinSpaceGroup(text, out)
   shareRanges(text, out)
   out = withSigns(text, mergeUnitParts(text, out)) // "-5%", "minus 3" (sign.ts)
+  inBrackets(text, out) // "(£12)" (sign.ts)
   withPositions(out) // dates and times: role "position", ISO form
   return identifiers(text, out) // "A-1043", "#1043" (identifiers.ts)
 }

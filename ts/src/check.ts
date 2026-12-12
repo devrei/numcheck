@@ -44,6 +44,7 @@ export interface Mark {
   unit?: string
   approx?: boolean
   signed?: boolean
+  brackets?: boolean
   words?: boolean
   decimal_comma?: boolean
   scale?: number
@@ -83,6 +84,8 @@ export interface Match extends ValueJSON {
   how?: Conversion
   /** The source value is negative and the answer writes it without its sign ("fell 5%"). */
   unsigned?: boolean
+  /** The source value is negative and the answer writes it in brackets, as accounts do ("(£12)"). */
+  brackets?: boolean
   /** For a derived number only: the value above is the first operand, with the second, and more
    * any others (a sum of several values the answer quotes, derive.ts). */
   op?: Op
@@ -108,6 +111,7 @@ export interface MatchState extends Value {
   as: number
   how: Conversion
   unsigned: boolean
+  brackets?: boolean
   op?: Op
   with?: Value
   more?: Value[]

@@ -22,6 +22,7 @@ export function numberJSON(n: Num): NumberJSON {
   put(out, "unit", n.unit)
   put(out, "approx", n.approx)
   put(out, "signed", n.signed)
+  put(out, "brackets", n.brackets)
   put(out, "words", n.words)
   put(out, "decimal_comma", n.decimal_comma)
   put(out, "scale", n.scale)
@@ -49,6 +50,7 @@ function matchJSON(m: MatchState): Match {
   const out: Match = { ...valueJSON(m), as: m.as }
   put(out, "how", m.how)
   put(out, "unsigned", m.unsigned)
+  put(out, "brackets", m.brackets)
   put(out, "op", m.op)
   if (m.with) out.with = valueJSON(m.with)
   if (m.more?.length) out.more = m.more.map(valueJSON)

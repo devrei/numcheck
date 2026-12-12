@@ -193,7 +193,7 @@ func sumOfQuoted(n Number, marks []Mark, self int) *Match {
 	}
 	var items []operand
 	for j, m := range marks {
-		if j == self || m.Status != Found || m.Match == nil || m.Match.Unsigned {
+		if j == self || m.Status != Found || m.Match == nil || m.Match.Unsigned || m.Match.Brackets {
 			continue
 		}
 		q, ok := valueQuantity(m.Match.Value)

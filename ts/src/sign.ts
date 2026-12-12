@@ -11,7 +11,7 @@
 
 import { currencyBefore, currencyBeforePattern } from "./currency.ts"
 import type { Num } from "./extract.ts"
-import { charBefore, isDigit, isLetter, isUnspaced, lastChar } from "./text.ts"
+import { charAt, charBefore, isDigit, isLetter, isUnspaced, lastChar } from "./text.ts"
 import { alternation, tail, wordsBefore } from "./words.ts"
 
 /** The characters written as a sign before a number, and whether each is negative. The en dash
@@ -84,6 +84,18 @@ function signBefore(text: string, at: number): { start: number; negative: boolea
     if (m && !joinsNumbers(text.slice(0, offset + m.index))) return { start: offset + m.index, negative: true }
   }
   return undefined
+}
+
+/** Marks money written alone in round brackets, "(£12)", as accounts write a loss. Prose brackets
+ * amounts too, "the fee (£12) is due", so the number stays positive: brackets only lets it match a
+ * negative value without the doubt that its sign was left off (convert.ts). */
+export function inBrackets(text: string, ns: Num[]): void {
+  for (const n of ns) {
+    if (n.kind !== "money" || n.signed) continue
+    const open = charBefore(text, n.start)
+    const shut = charAt(text, n.end)
+    n.brackets = (open === "(" && shut === ")") || (open === "（" && shut === "）")
+  }
 }
 
 /** Whether the text before a sign ends in a number, so the sign is a range dash or a minus between

@@ -32,12 +32,13 @@ type Number struct {
 	Value    float64 `json:"value"`
 	Decimals int     `json:"decimals"` // digits shown after the decimal mark: 1.43 has 2
 	Kind     Kind    `json:"kind"`
-	Role     Role    `json:"role,omitempty"`   // identifier for a code like "A-1043" (identifiers.go), position for a date or time (positions.go); empty for a quantity
-	ISO      string  `json:"iso,omitempty"`    // a position's ISO 8601 form: "2015-01-07", "16:00", "14:30:15"
-	Unit     string  `json:"unit,omitempty"`   // "£", "€", "p", "kWh", ...
-	Approx   bool    `json:"approx,omitempty"` // "about", "roughly", "~" just before it; always for fractions in words
-	Signed   bool    `json:"signed,omitempty"` // written with a sign: "-5%", "+5%", "minus 3" (sign.go); Value carries it
-	Words    bool    `json:"words,omitempty"`  // written in words or parts ("a third", "twice", "3分の1"); Value is what they mean
+	Role     Role    `json:"role,omitempty"`     // identifier for a code like "A-1043" (identifiers.go), position for a date or time (positions.go); empty for a quantity
+	ISO      string  `json:"iso,omitempty"`      // a position's ISO 8601 form: "2015-01-07", "16:00", "14:30:15"
+	Unit     string  `json:"unit,omitempty"`     // "£", "€", "p", "kWh", ...
+	Approx   bool    `json:"approx,omitempty"`   // "about", "roughly", "~" just before it; always for fractions in words
+	Signed   bool    `json:"signed,omitempty"`   // written with a sign: "-5%", "+5%", "minus 3" (sign.go); Value carries it
+	Brackets bool    `json:"brackets,omitempty"` // money in round brackets, as accounts write a loss: "(£12)"; Value stays positive (sign.go)
+	Words    bool    `json:"words,omitempty"`    // written in words or parts ("a third", "twice", "3分の1"); Value is what they mean
 
 	// DecimalComma: the number is read with a decimal comma, "1,5" or "1.234,56".
 	DecimalComma bool `json:"decimal_comma,omitempty"`
@@ -195,6 +196,7 @@ func extractASCII(text string) []Number {
 	out = joinSpaceGroup(text, out)
 	shareRanges(text, out)
 	out = withSigns(text, mergeUnitParts(text, out)) // "-5%", "minus 3" (sign.go)
+	inBrackets(text, out)                            // "(£12)" (sign.go)
 	withPositions(out)                               // dates and times: Role Position, ISO form
 	return identifiers(text, out)                    // "A-1043", "#1043" (identifiers.go)
 }

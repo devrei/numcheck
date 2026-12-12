@@ -146,7 +146,7 @@ export function sumOfQuoted(n: Num, marks: MarkState[], self: number): MatchStat
   if (!want) return undefined
   const items: Operand[] = []
   marks.forEach((m, j) => {
-    if (j === self || m.status !== "found" || !m.match || m.match.unsigned) return
+    if (j === self || m.status !== "found" || !m.match || m.match.unsigned || m.match.brackets) return
     const q = valueQuantity(m.match)
     if (q && q.measure === moneyIn("") && isMoney(want.measure)) {
       q.measure = want.measure // money in no named currency is taken to be the answer's
@@ -172,6 +172,6 @@ export function sumOfQuoted(n: Num, marks: MarkState[], self: number): MatchStat
 
 /** The source value a match came from, without what the match adds. */
 function valueOf(m: Value): Value {
-  const { as: _as, how: _how, unsigned: _u, op: _op, with: _w, more: _m, working: _wk, ...v } = m as MatchState
+  const { as: _as, how: _how, unsigned: _u, brackets: _b, op: _op, with: _w, more: _m, working: _wk, ...v } = m as MatchState
   return v
 }

@@ -101,6 +101,21 @@ func signBefore(text string, at int) (start int, negative, ok bool) {
 	return 0, false, false
 }
 
+// inBrackets marks money written alone in round brackets, "(£12)", as accounts write a loss. Prose
+// brackets amounts too, "the fee (£12) is due", so the number stays positive: Brackets only lets
+// it match a negative value without the doubt that its sign was left off (convert.go).
+func inBrackets(text string, ns []Number) {
+	for i := range ns {
+		n := &ns[i]
+		if n.Kind != Money || n.Signed {
+			continue
+		}
+		open, _ := utf8.DecodeLastRuneInString(text[:n.Start])
+		shut, _ := utf8.DecodeRuneInString(text[n.End:])
+		n.Brackets = (open == '(' && shut == ')') || (open == '（' && shut == '）')
+	}
+}
+
 // joinsNumbers reports whether the text before a sign ends in a number, so the sign is a range
 // dash or a minus between two numbers rather than a sign: "4 – 7", "10 − 3", "41% - 5".
 func joinsNumbers(before string) bool {

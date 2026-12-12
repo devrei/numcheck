@@ -48,6 +48,8 @@ export interface Candidate {
 export interface Signed extends Candidate {
   /** A negative value written without its sign: "fell 5%" for -0.05. */
   unsigned: boolean
+  /** A negative value written in brackets, as accounts do: "(£12)" for -12. */
+  brackets?: boolean
 }
 
 /** The conversions between the energy and power units the answer may use, by "from>to". */
@@ -111,12 +113,13 @@ function untypedCandidates(n: Num, v: Value): Candidate[] {
 
 /** The candidates for v, plus, when v is negative and the answer wrote n without a sign, each of
  * them without the minus: an answer says "fell 5%" or "a loss of £3" where the source has -0.05 or
- * -3. An answer that writes a sign must match it: "+5%" is not -5%. */
+ * -3. Money in brackets, "(£12)", is the way accounts write a negative, so its sign isn't left off.
+ * An answer that writes a sign must match it: "+5%" is not -5%. */
 export function signedCandidates(n: Num, v: Value): Signed[] {
   const out: Signed[] = []
   for (const c of candidates(n, v)) {
     out.push({ ...c, unsigned: false })
-    if (!n.signed && v.value < 0) out.push({ ...c, as: -c.as, unsigned: true })
+    if (!n.signed && v.value < 0) out.push({ ...c, as: -c.as, unsigned: !n.brackets, brackets: n.brackets })
   }
   return out
 }

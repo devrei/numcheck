@@ -39,6 +39,8 @@ type Match struct {
 	How Conversion `json:"how,omitempty"` // how the source value was rewritten to compare, if at all
 	// Unsigned: the source value is negative and the answer writes it without its sign ("fell 5%").
 	Unsigned bool `json:"unsigned,omitempty"`
+	// Brackets: the source value is negative and the answer writes it in brackets, as accounts do ("(£12)").
+	Brackets bool `json:"brackets,omitempty"`
 
 	// For a derived number only: Value is the first operand, With the second, and More any others
 	// (a sum of several values the answer quotes, derive.go).

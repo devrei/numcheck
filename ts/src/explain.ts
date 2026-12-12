@@ -54,6 +54,7 @@ export function rewritten(m: Match): string {
   const parts: string[] = []
   if (m.how) parts.push(m.how)
   if (m.unsigned) parts.push("without its sign")
+  if (m.brackets) parts.push("written in brackets")
   return parts.length === 0 ? "" : bareText(m) + " " + parts.join(", ")
 }
 

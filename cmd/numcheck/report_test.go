@@ -19,7 +19,7 @@ func TestReport(t *testing.T) {
 		"42 %¹", "£412²",
 		"¹  42 %  near       41%  timing › share_in_peak",
 		"²  £412  not found  closest £166.7  timing › cost_gbp",
-		"3 numbers   ● 1 found   ● 0 weak   ● 0 derived   ● 1 near   ● 1 not found",
+		"3 numbers   ● 1 found   ● 1 near   ● 1 not found",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q", want)

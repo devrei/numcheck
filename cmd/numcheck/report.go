@@ -305,6 +305,10 @@ func summary(w io.Writer, s style, marks []numcheck.Mark, width int) {
 	}
 	parts := []string{fmt.Sprintf("%s%d number%s%s", s.bold, total, plural, s.reset)}
 	for _, st := range order {
+		// Zero counts are left out, except found and not found: "0 not found" is the good news.
+		if count[st] == 0 && st != numcheck.Found && st != numcheck.NotFound {
+			continue
+		}
 		c := s.of(st)
 		if count[st] == 0 {
 			c = s.dim

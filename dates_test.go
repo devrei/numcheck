@@ -83,3 +83,27 @@ func TestDatesMatchAcrossForms(t *testing.T) {
 		}
 	}
 }
+
+func TestEraDates(t *testing.T) {
+	cases := []struct {
+		in   string
+		want string // each date as text=ISO
+	}{
+		// eras
+		{"令和7年1月7日", "令和7年1月7日=2025-01-07"},
+		{"平成27年1月7日", "平成27年1月7日=2015-01-07"},
+		{"令和元年5月1日", "令和元年5月1日=2019-05-01"},
+		{"民國104年1月7日", "民國104年1月7日=2015-01-07"},
+	}
+	for _, c := range cases {
+		var got []string
+		for _, n := range Extract(c.in) {
+			if n.Kind == Date {
+				got = append(got, n.Text+"="+n.ISO)
+			}
+		}
+		if g := strings.Join(got, " "); g != c.want {
+			t.Errorf("%q: got %q, want %q", c.in, g, c.want)
+		}
+	}
+}

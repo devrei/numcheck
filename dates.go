@@ -11,7 +11,8 @@ package numcheck
 //     (months_cldr.go). An abbreviation counts only with a year ("Dec 5, 2025"), since many are
 //     words too: "set 5 timers", "out 3 times".
 //   - A Thai date gives its year in the Buddhist era, 543 years ahead: 7 มกราคม 2558 is 2015-01-07.
-//   - 2015年1月7日, 1月7日 (Chinese and Japanese) and 2015년 1월 7일, 1월 7일 (Korean).
+//   - 2015年1月7日, 1月7日 (Chinese and Japanese) and 2015년 1월 7일, 1월 7일 (Korean), with Japanese
+//     era years (令和7年 is 2025, 平成27年 2015, 元年 the first year) and Taiwan's (民國104年 is 2015).
 //
 // A date without a year gets ISO 8601's form for one, "--01-07" (as vCard, RFC 6350, writes it),
 // and matches that day in any year.
@@ -47,9 +48,10 @@ var (
 		return out
 	}()
 	// cjkDateRe: year, month, day with 年月日 (Chinese and Japanese; 号 and 號 for the day in Chinese)
-	// or 년월일 (Korean).
-	cjkDateRe = regexp.MustCompile(`(?:(\d{4}) ?年 ?)?(\d{1,2}) ?月 ?(\d{1,2}) ?[日号號]` +
-		`|(?:(\d{4}) ?년 ?)?(\d{1,2}) ?월 ?(\d{1,2}) ?일`)
+	// or 년월일 (Korean). The year may count from an era: 令和7年.
+	cjkDateRe = regexp.MustCompile(`(?:(?:(?P<year>\d{4})|(?P<era>令和|平成|昭和|大正|明治|民國|民国) ?(?P<eraYear>\d{1,3}|元)) ?年 ?)?` +
+		`(?P<month>\d{1,2}) ?月 ?(?P<day>\d{1,2}) ?[日号號]`)
+	koDateRe = regexp.MustCompile(`(?:(?P<year>\d{4}) ?년 ?)?(?P<month>\d{1,2}) ?월 ?(?P<day>\d{1,2}) ?일`)
 )
 
 // wordDates reads the dates in text written with month names or date marks, skipping any that
@@ -72,17 +74,22 @@ func wordDates(text string, taken [][2]int) (ns []Number, spans [][2]int) {
 		spans = append(spans, [2]int{best.Start, best.End})
 		pos = best.End
 	}
-	for _, m := range cjkDateRe.FindAllStringSubmatchIndex(text, -1) {
-		if inside(taken, m[0]) || !boundary(text, m[0], m[1]) {
-			continue
-		}
-		g := 1
-		if m[2*5] >= 0 {
-			g = 4 // Korean
-		}
-		if n, ok := dateAt(text, m[0], m[1], atoi(text, m, g), atoi(text, m, g+1), atoi(text, m, g+2)); ok {
-			ns = append(ns, n)
-			spans = append(spans, [2]int{m[0], m[1]})
+	for _, re := range []*regexp.Regexp{cjkDateRe, koDateRe} {
+		for _, m := range re.FindAllStringSubmatchIndex(text, -1) {
+			if inside(taken, m[0]) || !boundary(text, m[0], m[1]) {
+				continue
+			}
+			y := atoi(text, m, re.SubexpIndex("year"))
+			if era := re.SubexpIndex("era"); era > 0 && m[2*era] >= 0 {
+				y = eraStart[sub(text, m, era)] + atoi(text, m, re.SubexpIndex("eraYear"))
+				if sub(text, m, re.SubexpIndex("eraYear")) == "元" {
+					y++ // 元年: the era's first year
+				}
+			}
+			if n, ok := dateAt(text, m[0], m[1], y, atoi(text, m, re.SubexpIndex("month")), atoi(text, m, re.SubexpIndex("day"))); ok {
+				ns = append(ns, n)
+				spans = append(spans, [2]int{m[0], m[1]})
+			}
 		}
 	}
 	return ns, spans
@@ -129,6 +136,13 @@ func wordDate(text string, m []int, re *regexp.Regexp) (Number, bool) {
 		y -= 543 // the Buddhist era
 	}
 	return dateAt(text, m[0], m[1], y, mo, d)
+}
+
+// eraStart is the year before each era's first: 令和1年 is 2019. 民國 counts from the Republic of
+// China's founding in 1912, the way Taiwan writes years.
+var eraStart = map[string]int{
+	"令和": 2018, "平成": 1988, "昭和": 1925, "大正": 1911, "明治": 1867,
+	"民國": 1911, "民国": 1911,
 }
 
 // dateAt is the date text[start:end], or false when there is no such day: month 0 (no month name

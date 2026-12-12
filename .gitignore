@@ -1,0 +1,9 @@
+.DS_Store
+
+# Local planning notes; public documentation belongs in docs/.
+.private/
+*.local.md
+
+# Build output
+/bin/
+*.test

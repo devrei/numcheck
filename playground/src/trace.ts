@@ -22,17 +22,22 @@ export interface TraceOptions {
   onSelect?: (i: number) => void
 }
 
+export const MAX_ANSWER_LENGTH = 50_000
+export const MAX_SOURCE_LENGTH = 250_000
+
+const bounded = (value: string, max: number): string => value.slice(0, max)
+
 const template = (compact: boolean): string => `
   <div class="panes">
     <section class="pane pane-answer" aria-label="AI answer">
       <header class="pane-head"><span class="pane-title">AI answer</span></header>
       <div class="pane-body answer-body"></div>
-      ${compact ? "" : `<textarea class="pane-edit answer-edit" spellcheck="false" placeholder="The answer the model gave" hidden></textarea>`}
+      ${compact ? "" : `<textarea class="pane-edit answer-edit" maxlength="${MAX_ANSWER_LENGTH}" spellcheck="false" placeholder="The answer the model gave" hidden></textarea>`}
     </section>
     <section class="pane pane-source" aria-label="Tool result">
       <header class="pane-head"><span class="pane-title">Tool result</span><small class="source-note"></small></header>
       <pre class="pane-body source-body"></pre>
-      ${compact ? "" : `<textarea class="pane-edit source-edit" spellcheck="false" placeholder="The tool result the model was given: JSON, or plain text" hidden></textarea>`}
+      ${compact ? "" : `<textarea class="pane-edit source-edit" maxlength="${MAX_SOURCE_LENGTH}" spellcheck="false" placeholder="The tool result the model was given: JSON, or plain text" hidden></textarea>`}
     </section>
     <svg class="wires" aria-hidden="true"></svg>
   </div>
@@ -83,10 +88,10 @@ export class Trace {
 
   /** Checks a new answer and tool result, and selects the number most worth a look. */
   set(answer: string, source: string): void {
-    this.answer = answer
-    this.source = source
-    if (this.answerEdit) this.answerEdit.value = answer
-    if (this.sourceEdit) this.sourceEdit.value = source
+    this.answer = bounded(answer, MAX_ANSWER_LENGTH)
+    this.source = bounded(source, MAX_SOURCE_LENGTH)
+    if (this.answerEdit) this.answerEdit.value = this.answer
+    if (this.sourceEdit) this.sourceEdit.value = this.source
     this.run()
     this.select(firstToLookAt(this.marks))
   }
@@ -216,8 +221,10 @@ export class Trace {
     const later = (): void => {
       clearTimeout(timer)
       timer = window.setTimeout(() => {
-        this.answer = this.answerEdit?.value ?? this.answer
-        this.source = this.sourceEdit?.value ?? this.source
+        this.answer = bounded(this.answerEdit?.value ?? this.answer, MAX_ANSWER_LENGTH)
+        this.source = bounded(this.sourceEdit?.value ?? this.source, MAX_SOURCE_LENGTH)
+        if (this.answerEdit) this.answerEdit.value = this.answer
+        if (this.sourceEdit) this.sourceEdit.value = this.source
         this.run()
         this.select(firstToLookAt(this.marks), false)
       }, 150)

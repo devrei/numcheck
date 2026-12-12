@@ -9,7 +9,7 @@ func TestDigits(t *testing.T) {
 		decimals int
 		comma    bool
 		other    float64 // 0: no other reading
-		style    byte
+		shows    decimalMark
 	}{
 		{"1,5", 1.5, 1, true, 0, ','},
 		{"0,500", 0.5, 3, true, 0, ','},
@@ -32,8 +32,8 @@ func TestDigits(t *testing.T) {
 		if n.Other != nil {
 			other = n.Other.Value
 		}
-		if n.Value != c.value || n.Decimals != c.decimals || n.DecimalComma != c.comma || other != c.other || n.style != c.style {
-			t.Errorf("%q: got %v (%d decimals, comma %v, other %v, style %q)", c.in, n.Value, n.Decimals, n.DecimalComma, other, n.style)
+		if n.Value != c.value || n.Decimals != c.decimals || n.DecimalComma != c.comma || other != c.other || n.shows != c.shows {
+			t.Errorf("%q: got %v (%d decimals, comma %v, other %v, shows %q)", c.in, n.Value, n.Decimals, n.DecimalComma, other, n.shows)
 		}
 	}
 }

@@ -1,0 +1,113 @@
+package numcheck
+
+import "math"
+
+// Step 4b: compare an answer's number with every source value, and keep the best match.
+//
+// For each source value, each of its candidates (convert.go) is compared with the number:
+//   - Found: the candidate, rounded to the decimals the answer shows, is the answer's number.
+//     41.27 is found as "41%"; 41.6 is not (it rounds to 42).
+//   - Near: not a rounding, but within Tolerance of the candidate (ApproxTolerance when the answer
+//     hedges with "about", "roughly", ...).
+//   - NotFound: neither. The closest candidate is kept, to say what the answer might have meant.
+//
+// When several values match, better decides which one the mark names.
+
+// How far a number may be from a source value, as a share of the value, and still be Near.
+const (
+	Tolerance       = 0.05 // 5%
+	ApproxTolerance = 0.10 // 10%, for a hedged number ("about 40%")
+)
+
+// rank orders statuses for choosing between matches: a found match beats a near one.
+func (s Status) rank() int {
+	switch s {
+	case Found:
+		return 3
+	case Derived:
+		return 2
+	case Near:
+		return 1
+	}
+	return 0
+}
+
+// gap is how far apart two numbers are, as a share of the source's: 0.02 is 2% apart.
+type gap float64
+
+// mark compares n with every value and returns the best match found.
+func mark(n Number, values []Value) Mark {
+	if n.Kind == Date {
+		return markDate(n, values)
+	}
+	best := Mark{Number: n, Status: NotFound}
+	var bestC candidate
+	bestGap := gap(math.Inf(1))
+	for _, v := range values {
+		for _, c := range candidates(n, v) {
+			st, g := compare(n, c.as)
+			if best.Match == nil || better(st, c, g, best.Status, bestC, bestGap) {
+				best = Mark{Number: n, Status: st, Match: &Match{Value: v, As: c.as, How: c.how}}
+				bestC, bestGap = c, g
+			}
+		}
+	}
+	return best
+}
+
+// markDate: a date is found only where a source has the same date, written the same way.
+func markDate(n Number, values []Value) Mark {
+	for _, v := range values {
+		if v.Kind == Date && v.Text == n.Text {
+			return Mark{Number: n, Status: Found, Match: &Match{Value: v}}
+		}
+	}
+	return Mark{Number: n, Status: NotFound}
+}
+
+// compare says whether as, rounded to the answer's decimals, gives the answer's number; if not,
+// whether it is near; and how far apart they are.
+func compare(n Number, as float64) (Status, gap) {
+	g := math.Abs(n.Value - as)
+	switch {
+	case as != 0:
+		g /= math.Abs(as)
+	case n.Value != 0:
+		g = math.Inf(1) // nothing is near zero as a share of zero
+	}
+
+	scale := math.Pow(10, float64(n.Decimals)) // "1.43" shows hundredths
+	if n.Kind == Time {
+		scale = 60 // "16:00" shows minutes
+	}
+	if math.Abs(math.Round(as*scale)-n.Value*scale) < 1e-6 {
+		return Found, gap(g)
+	}
+
+	tol := Tolerance
+	if n.Approx {
+		tol = ApproxTolerance
+	}
+	if g <= tol {
+		return Near, gap(g)
+	}
+	return NotFound, gap(g)
+}
+
+// better says whether a new match beats the best so far. In order:
+//  1. the better status (found beats near beats not found);
+//  2. a value whose source says what it is (typed) beats one nothing describes;
+//  3. the closer value;
+//  4. a value compared as it is beats one that needed a Conversion.
+func better(st Status, c candidate, g gap, bestSt Status, bestC candidate, bestGap gap) bool {
+	if st.rank() != bestSt.rank() {
+		return st.rank() > bestSt.rank()
+	}
+	if c.typed != bestC.typed {
+		return c.typed
+	}
+	if math.Abs(float64(g-bestGap)) > 1e-12 {
+		return g < bestGap
+	}
+	return c.how == NoConversion && bestC.how != NoConversion
+}

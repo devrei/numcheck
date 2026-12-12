@@ -1,0 +1,35 @@
+// Package numcheck checks the numbers in an AI answer against the tool results the model was given.
+//
+// It is deterministic: no AI judges anything, the same input always gives the same marks, and each
+// mark names the source value behind it.
+//
+// # What is checked, step by step
+//
+// Check runs these steps in order (see CheckWith in check.go). Each step lives in its own file.
+//
+//  1. Find the numbers in the answer (extract.go). Each Number records how it is written: its
+//     Kind (plain, percent, money, time, date), unit ("kWh", "£", "p"), the decimals it shows, and
+//     whether it is hedged ("about 40%"). Numbers inside words or codes ("A4", "v1.2") are skipped.
+//
+//  2. Settle numbers that two languages read differently (decimal.go). "1,234" is 1234 in English
+//     and 1.234 in German. The answer's other numbers settle it when they can ("3,4" elsewhere means
+//     decimal commas); otherwise both readings go forward to step 4 and the one a source gives wins.
+//
+//  3. List the numbers in each tool result (source.go). Every number in the JSON, with its path
+//     ("shares.before"). JSON key names give units where they can: "price_p" holds pence,
+//     "cost_gbp" pounds, "wh_by_hour" watt-hours, "share_of_uses" a 0-1 fraction.
+//
+//  4. Compare each answer number with every source value (convert.go, match.go). A source value
+//     may be written differently in the answer: 0.41 as 41%, 47p as £0.47, 1432 Wh as 1.43 kWh;
+//     convert.go lists those Conversions. match.go then marks the number:
+//     Found when a source value, rounded the way the answer rounds, gives it;
+//     Near when it is within Tolerance (5%, or 10% when hedged) but not a rounding;
+//     NotFound otherwise, naming the closest value.
+//
+//  5. Look for derived numbers (derive.go). A number not found may be worked out from two source
+//     values: 1.43 kWh × 33p = £0.47. Only values with known units, in combinations whose units fit,
+//     and only exact roundings count, so chance matches stay rare.
+//
+// Explain (explain.go) turns a Mark into one line of words, and the numcheck command
+// (cmd/numcheck) prints a whole answer with its numbers coloured by status.
+package numcheck

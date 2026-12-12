@@ -221,8 +221,8 @@ func notes(w io.Writer, s style, marks []numcheck.Mark, listed []int) {
 			if m.Match.With.Source != m.Match.Source {
 				with = m.Match.With.Source + s.dim + " › " + s.reset + with
 			}
-			fmt.Fprintf(w, "%s%s %s= %s%s\n", lead, m.Match.How, s.dim, s.reset, closest(m))
-			fmt.Fprintf(w, "%s%s%s › %s%s %s%s %s\n", indent, m.Match.Source, s.dim, s.reset, m.Match.Path, s.dim+m.Match.Op, s.reset, with)
+			fmt.Fprintf(w, "%s%s %s= %s%s\n", lead, m.Match.Working, s.dim, s.reset, m.Shown())
+			fmt.Fprintf(w, "%s%s%s › %s%s %s%s%s %s\n", indent, m.Match.Source, s.dim, s.reset, m.Match.Path, s.dim, m.Match.Op, s.reset, with)
 			if readAs != "" {
 				fmt.Fprintln(w, indent+readAs)
 			}
@@ -232,10 +232,8 @@ func notes(w io.Writer, s style, marks []numcheck.Mark, listed []int) {
 		switch {
 		case m.Status == numcheck.Found:
 			value = ""
-		case m.Kind == numcheck.Date:
-			value = m.Match.Text + "  "
 		default:
-			value = closest(m) + "  "
+			value = m.Shown() + "  "
 		}
 		if m.Status == numcheck.NotFound {
 			value = s.dim + "closest " + s.reset + value
@@ -245,36 +243,13 @@ func notes(w io.Writer, s style, marks []numcheck.Mark, listed []int) {
 			where += s.dim + " › " + s.reset + m.Match.Path
 		}
 		fmt.Fprintf(w, "%s%s%s\n", lead, value, where)
-		if m.Match.How != "" {
-			fmt.Fprintf(w, "%s%s%s%s\n", indent, s.dim, how(m), s.reset)
+		if m.Match.How != numcheck.NoConversion {
+			fmt.Fprintf(w, "%s%s%s %s%s\n", indent, s.dim, m.Match.BareText(), m.Match.How, s.reset)
 		}
 		if readAs != "" {
 			fmt.Fprintln(w, indent+readAs)
 		}
 	}
-}
-
-// closest is the source value written the way the answer writes its number.
-func closest(m numcheck.Mark) string {
-	e := m.Explain()
-	for _, word := range []string{" near ", " closest ", " = "} {
-		if i := strings.Index(e, word); i >= 0 {
-			rest := e[i+len(word):]
-			if j := strings.Index(rest, " ("); j >= 0 {
-				return rest[:j]
-			}
-		}
-	}
-	return ""
-}
-
-// how is the conversion, with the value as the source has it: "0.41 as a percentage".
-func how(m numcheck.Mark) string {
-	e := m.Explain()
-	if i := strings.LastIndex(e, ", "); i >= 0 && strings.HasSuffix(e, m.Match.How+")") {
-		return strings.TrimSuffix(e[i+2:], ")")
-	}
-	return m.Match.How
 }
 
 func num(v float64) string { return strconv.FormatFloat(v, 'f', -1, 64) }

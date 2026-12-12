@@ -1,5 +1,7 @@
 package numcheck
 
+// Step 3: list the numbers in each tool result, and read units from JSON key names.
+
 import (
 	"encoding/json"
 	"slices"
@@ -118,3 +120,15 @@ func (s Source) fromText(out []Value, path, text string) []Value {
 	}
 	return out
 }
+
+// ValueKey names one value in one source, for telling values apart.
+type ValueKey struct {
+	Source string
+	Path   string
+}
+
+// Key names the value.
+func (v Value) Key() ValueKey { return ValueKey{v.Source, v.Path} }
+
+// hasKnownUnit reports whether the source says what the value is: a share, pence, kWh, a date...
+func (v Value) hasKnownUnit() bool { return !(v.Kind == Plain && v.Unit == "") }

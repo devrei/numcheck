@@ -1,5 +1,6 @@
-// Package numcheck checks the numbers in an AI answer against the tool results the model was given.
 package numcheck
+
+// Step 1: find the numbers in a text, and record how each is written.
 
 import (
 	"regexp"
@@ -39,14 +40,7 @@ type Number struct {
 	// read differently. Value holds the English reading; Check decides which one the answer means.
 	Other *Reading `json:"other,omitempty"`
 
-	style byte // the decimal mark the number shows beyond doubt: '.', ',' or 0
-}
-
-// Reading is one way to read a number's digits.
-type Reading struct {
-	Value        float64 `json:"value"`
-	Decimals     int     `json:"decimals"`
-	DecimalComma bool    `json:"decimal_comma,omitempty"`
+	shows decimalMark // the decimal mark the number shows beyond doubt, if any
 }
 
 // Space that may sit between a number and its unit, including the no-break spaces models write.
@@ -147,68 +141,6 @@ func Extract(text string) []Number {
 	sortByStart(out)
 	shareRanges(text, out)
 	return out
-}
-
-// setDigits reads a number's digits, which may use a decimal point or comma and group thousands
-// with commas, points, apostrophes or no-break spaces.
-func (n *Number) setDigits(s string) {
-	s = strings.NewReplacer("'", "", "’", "", "\u00a0", "", "\u202f", "").Replace(s)
-	commas, points := strings.Count(s, ","), strings.Count(s, ".")
-	read := func(decimal string) Reading {
-		grouping := ","
-		if decimal == "," {
-			grouping = "."
-		}
-		t := strings.ReplaceAll(s, grouping, "")
-		r := Reading{DecimalComma: decimal == ","}
-		if i := strings.Index(t, decimal); i >= 0 {
-			r.Decimals = len(t) - i - 1
-			t = t[:i] + "." + t[i+1:]
-		}
-		r.Value, _ = strconv.ParseFloat(t, 64)
-		return r
-	}
-	// One mark with three digits after it and one to three before ("1,234", "1.234"): a thousands
-	// group in one language, a decimal part in the other. Anything else says which mark is decimal.
-	oneGroup := func(mark string) bool {
-		i := strings.Index(s, mark)
-		return len(s)-i-1 == 3 && i >= 1 && i <= 3 && s[0] != '0'
-	}
-	var r Reading
-	switch {
-	case commas > 0 && points > 0: // the later mark is the decimal one
-		if strings.LastIndex(s, ",") > strings.LastIndex(s, ".") {
-			r, n.style = read(","), ','
-		} else {
-			r, n.style = read("."), '.'
-		}
-	case commas > 1: // 1,234,567 or 1,00,000
-		r, n.style = read("."), '.'
-	case points > 1: // 1.234.567
-		r, n.style = read(","), ','
-	case commas == 1 && oneGroup(","):
-		r = read(".")
-		o := read(",")
-		n.Other = &o
-	case points == 1 && oneGroup("."):
-		r = read(".")
-		o := read(",")
-		n.Other = &o
-	case commas == 1:
-		r, n.style = read(","), ','
-	case points == 1:
-		r, n.style = read("."), '.'
-	default:
-		r = read(".")
-	}
-	n.Value, n.Decimals, n.DecimalComma = r.Value, r.Decimals, r.DecimalComma
-}
-
-// reading gives n read the other way, for a number like "1,234".
-func (n Number) reading(r Reading) Number {
-	n.Other = nil
-	n.Value, n.Decimals, n.DecimalComma = r.Value, r.Decimals, r.DecimalComma
-	return n
 }
 
 // shareRanges gives the first number of a range the second one's kind: in "4-7 p.m." the 4 is

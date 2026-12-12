@@ -1,152 +1,174 @@
 package numcheck
 
-import (
-	"math"
-	"strings"
+import "math"
+
+// Step 5: look for numbers worked out from two source values.
+//
+// A number no source value gives may still come from two of them: 1.43 kWh × 33p = £0.47.
+// Two of a few hundred values combine into almost anything, so derive is strict:
+//   - only values whose source says what they are (pence, kWh, a share) take part;
+//   - only these combinations, whose units fit together:
+//     energy × price          → money   (1.43 kWh × 33p a kWh = 47.19p)
+//     share × anything        → that thing (0.25 × £120 = £30)
+//     a + b, a − b            → the same measure (1 kWh + 1.5 kWh)
+//     a ÷ b, of one measure   → a share (1 kWh ÷ 1.5 kWh = 67%)
+//   - the result must round exactly to the answer's number (Found in compare), not just be near.
+//
+// When several pairs fit, the pair using more values the answer quotes elsewhere wins (a model
+// working something out tends to use figures it has just given), then the closer one.
+
+// Op is how two values were combined.
+type Op string
+
+const (
+	Times  Op = "×"
+	Divide Op = "÷"
+	Plus   Op = "+"
+	Minus  Op = "−"
 )
 
-// A number that no source value gives may still come from two of them: 1.43 kWh × 33p = £0.47.
-// derive looks for that, but only among values whose source says what they are (pence, kWh, a
-// share), only in combinations whose units make sense together, and only when the result rounds
-// exactly to the answer's number. Any looser and two of a few hundred values would match almost
-// anything by chance.
+// Measure is what a quantity measures. Amounts of one measure can be added and compared.
+type Measure string
 
-// dim is what a quantity measures, and factor turns it into that measure's base unit.
-type dim struct {
-	what   string // "money£", "money$", "money€", "energy", "power", "share"
-	factor float64
+const (
+	Energy Measure = "energy"
+	Power  Measure = "power"
+	Ratio  Measure = "share" // shares and percentages
+)
+
+// moneyIn is the measure of amounts in one currency: pounds and pence are one measure.
+func moneyIn(currency string) Measure { return Measure("money " + currency) }
+
+func (m Measure) isMoney() bool { return len(m) > 6 && m[:6] == "money " }
+
+// quantity is a measure and the factor that turns a value into the measure's base unit
+// (pounds, Wh, W, or a 0-1 share): 33p is 0.33 pounds, 1.43 kWh is 1430 Wh, 41% is 0.41.
+type quantity struct {
+	measure Measure
+	factor  float64
 }
 
-// dimOf says what an answer's number measures; ok is false for bare numbers, times and dates.
-func dimOfNumber(n Number) (dim, bool) {
+// quantityOf says what an answer's number measures. ok is false for bare numbers, times and
+// dates, which are never derived.
+func quantityOf(n Number) (q quantity, ok bool) {
 	switch n.Kind {
 	case Money:
-		return moneyDim(n.Unit)
+		return moneyQuantity(n.Unit)
 	case Percent:
-		return dim{"share", 0.01}, true
+		return quantity{Ratio, 0.01}, true
 	case Plain:
-		return unitDim(n.Unit)
+		return unitQuantity(n.Unit)
 	}
-	return dim{}, false
+	return quantity{}, false
 }
 
-func dimOfValue(v Value) (dim, bool) {
+// valueQuantity says what a source value measures. ok is false when its source doesn't say.
+func valueQuantity(v Value) (q quantity, ok bool) {
 	switch v.Kind {
 	case Money:
-		return moneyDim(v.Unit)
+		return moneyQuantity(v.Unit)
 	case Percent:
-		return dim{"share", 0.01}, true
+		return quantity{Ratio, 0.01}, true
 	case Share:
-		return dim{"share", 1}, true
+		return quantity{Ratio, 1}, true
 	case Plain:
-		return unitDim(v.Unit)
+		return unitQuantity(v.Unit)
 	}
-	return dim{}, false
+	return quantity{}, false
 }
 
-func moneyDim(unit string) (dim, bool) {
+func moneyQuantity(unit string) (quantity, bool) {
 	switch unit {
-	case "p":
-		return dim{"money£", 0.01}, true
 	case "":
-		return dim{}, false
-	default:
-		return dim{"money" + unit, 1}, true
+		return quantity{}, false
+	case "p":
+		return quantity{moneyIn("£"), 0.01}, true
 	}
+	return quantity{moneyIn(unit), 1}, true
 }
 
-func unitDim(unit string) (dim, bool) {
+func unitQuantity(unit string) (quantity, bool) {
 	switch unit {
 	case "Wh":
-		return dim{"energy", 1}, true
+		return quantity{Energy, 1}, true
 	case "kWh":
-		return dim{"energy", 1000}, true
+		return quantity{Energy, 1000}, true
 	case "W":
-		return dim{"power", 1}, true
+		return quantity{Power, 1}, true
 	case "kW":
-		return dim{"power", 1000}, true
+		return quantity{Power, 1000}, true
 	}
-	return dim{}, false
+	return quantity{}, false
 }
 
+// operand is a source value that may take part, in its measure's base unit.
 type operand struct {
 	v    Value
-	d    dim
-	base float64 // the value in its measure's base unit
+	q    quantity
+	base float64
 }
 
-// derive finds two source values that give n, or nil. When several pairs do, it takes the one
-// using more values the answer quotes elsewhere (a model working something out tends to use the
-// figures it has just given), then the closer one.
-func derive(n Number, values []Value, quoted map[[2]string]bool) *Match {
-	want, ok := dimOfNumber(n)
+// derive finds the pair of source values that gives n, or nil.
+func derive(n Number, values []Value, quoted map[ValueKey]bool) *Match {
+	want, ok := quantityOf(n)
 	if !ok {
 		return nil
 	}
 	var ops []operand
 	for _, v := range values {
-		if d, ok := dimOfValue(v); ok {
-			ops = append(ops, operand{v, d, v.Value * d.factor})
+		if q, ok := valueQuantity(v); ok {
+			ops = append(ops, operand{v, q, v.Value * q.factor})
 		}
 	}
 
 	var best *Match
-	bestGap, bestQuoted := math.Inf(1), -1
-	try := func(a, b operand, op string, result float64, d dim) {
-		if d.what != want.what || math.IsNaN(result) || math.IsInf(result, 0) {
+	bestGap, bestQuoted := gap(math.Inf(1)), -1
+	// try keeps a result that gives n, if it beats the best so far.
+	try := func(a, b operand, op Op, result float64, measure Measure) {
+		if measure != want.measure || math.IsNaN(result) || math.IsInf(result, 0) {
 			return
 		}
 		as := result / want.factor
-		st, gap := compare(n, as)
+		st, g := compare(n, as)
 		if st != Found {
 			return
 		}
 		q := 0
 		for _, v := range []Value{a.v, b.v} {
-			if quoted[[2]string{v.Source, v.Path}] {
+			if quoted[v.Key()] {
 				q++
 			}
 		}
-		if q > bestQuoted || (q == bestQuoted && gap < bestGap-1e-12) {
+		if q > bestQuoted || (q == bestQuoted && g < bestGap-1e-12) {
 			bv := b.v
-			best = &Match{Value: a.v, With: &bv, Op: op, As: as, How: show(a.v) + " " + op + " " + show(b.v)}
-			bestGap, bestQuoted = gap, q
+			best = &Match{Value: a.v, With: &bv, Op: op, As: as, Working: a.v.SourceText() + " " + string(op) + " " + b.v.SourceText()}
+			bestGap, bestQuoted = g, q
 		}
 	}
+
 	for i, a := range ops {
 		for j, b := range ops {
 			if i == j {
 				continue
 			}
 			switch {
-			// Energy at a price per kWh: the price is in money a kWh, the energy in Wh.
-			case a.d.what == "energy" && strings.HasPrefix(b.d.what, "money"):
-				try(a, b, "×", a.base/1000*b.base, b.d)
-			// A share of something is that thing.
-			case a.d.what == "share" && b.d.what != "share":
-				try(a, b, "×", a.base*b.base, b.d)
+			case a.q.measure == Energy && b.q.measure.isMoney():
+				// Energy at a price a kWh: base energy is Wh, so divide by 1000.
+				try(a, b, Times, a.base/1000*b.base, b.q.measure)
+			case a.q.measure == Ratio && b.q.measure != Ratio:
+				// A share of something is that thing.
+				try(a, b, Times, a.base*b.base, b.q.measure)
 			}
-			if a.d.what == b.d.what {
-				if i < j {
-					try(a, b, "+", a.base+b.base, a.d)
+			if a.q.measure == b.q.measure {
+				if i < j { // a + b and b + a are the same
+					try(a, b, Plus, a.base+b.base, a.q.measure)
 				}
-				try(a, b, "−", a.base-b.base, a.d)
+				try(a, b, Minus, a.base-b.base, a.q.measure)
 				if b.base != 0 {
-					try(a, b, "÷", a.base/b.base, dim{"share", 1})
+					try(a, b, Divide, a.base/b.base, Ratio)
 				}
 			}
 		}
 	}
 	return best
-}
-
-// show writes a source value with its unit: "33p", "1.43 kWh", "0.41".
-func show(v Value) string {
-	if v.Text != "" {
-		return v.Text
-	}
-	if v.Kind == Share {
-		return format(Number{Kind: Plain, Decimals: 2}, v.Value)
-	}
-	return format(Number{Kind: v.Kind, Unit: v.Unit, Decimals: 2}, v.Value)
 }

@@ -15,6 +15,8 @@ Each number in the answer is marked:
 
 When an answer shows its working, "$1,625 - $1,327 = $298" or "$314 ($137 + $177)", numcheck checks the sum itself rather than searching the tool results: it does the arithmetic with the numbers the answer writes. If the result agrees and every number in the working traces back (found, derived, or the result of an earlier sum), the result is derived, worked out in the answer; a sum can build on an earlier one. If it disagrees, the result is miscalculated. Only + − × ÷ and brackets on plain numbers and money count, so a range like "5-7 days" or a hedged "about $300" is left alone. A whole number that multiplies, "$146 × 3 passengers", is taken as a count the answer gives.
 
+A number followed by the name of a list in the tool results is found as the list's size: "2 passengers" for `"passengers": [{…}, {…}]`, "1 saved passenger" for a `saved_passengers` list of one. A bare "2" never matches a size, so counts add no chance matches.
+
 A found, weak or derived number also gets a **confidence**: high, medium or low, with the doubts behind it. A sum the answer writes out is as sure as its least sure number. `£42.50` found in a `total_gbp` field is high; `12` found among untyped numbers is medium ("few digits shown"); a weak number is low. Doubts include a unit left off, a conversion from a value with no unit, more than one value giving the number, a dropped sign, a date with no year, an identifier given only by its number and a number read two ways. The worst doubt decides.
 
 ![numcheck run on two real answers: in the first, 42% is marked near because the tool said 0.41; in the second, £0.47 is marked derived: the model worked it out as 1.43 kWh × 33p](docs/numcheck.gif)
@@ -105,6 +107,7 @@ numcheck checks that numbers trace to the tool results. It does not check that t
 
 - **Tool results only.** A number that is right in the world but absent from the tool results is not found; a wrong number in a tool result is found.
 - **Numbers, not meaning.** If the answer says 41% of uses start *after* 7 p.m. when the tool said *before* 4 p.m., the 41% is still found. One chance match with a bare number also shows as found; only single digits and numbers several values give are marked weak.
+- **Counts need the key's own word.** "2 passengers" names `passengers`, but "2 pasahero" or "2 people" doesn't: keys are matched as words, singular or plural, not translated or by meaning.
 - **Identifiers are guessed too.** A key counts as an id key by its last word (`order_id`, `booking_ref`, but not `invoice_total`). A phone number in the answer is still read as separate numbers (`+44`, `20`, `7946`…).
 - **Units are guessed from key names.** `price_p`, `cost_gbp`, `wh_by_hour`, `share_of_uses` are understood; other naming is matched more loosely. `price_p` is read as pence, not pence per kWh.
 - **Derived numbers use two values** and the combinations listed in [derive.go](derive.go). A figure worked out from three values (washer ÷ (washer + dryer)) is not found, unless the answer writes the working out.

@@ -15,7 +15,12 @@ export interface Description {
 
 export function describe(m: Mark): Description {
   const text = m.text.trim()
-  if (!m.match) return { sentence: "Nothing in the tool result to compare it with.", paths: [], notes: [] }
+  if (!m.match) {
+    const sentence = m.role === "identifier"
+      ? "No code in the tool result matches it."
+      : "Nothing in the tool result to compare it with."
+    return { sentence, paths: [], notes: [] }
+  }
 
   const value = shown(m)
   const paths = [m.match.path || "the text"]
@@ -31,6 +36,12 @@ export function describe(m: Mark): Description {
 }
 
 function sentence(m: Mark, text: string, value: string): string {
+  if (m.match?.how === "as an identifier") {
+    // A code names something, so it is the same code or a different one; there is no rounding.
+    return m.status === "near"
+      ? `One character off ${value}: a different code, or a typo.`
+      : `The tool result names ${value}.`
+  }
   switch (m.status) {
     case "found":
       return `The tool result gives ${value}.`

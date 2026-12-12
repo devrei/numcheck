@@ -25,6 +25,11 @@ type Mark struct {
 	// For a bare number found (Found or Weak): how many source values give it, and why it is weak.
 	Places      int        `json:"places,omitempty"`
 	WeakBecause WeakReason `json:"weak_because,omitempty"`
+
+	// For a number that traces to the tool result (Found, Weak, Derived): how much that proves, and
+	// why it isn't more (confidence.go).
+	Confidence Confidence `json:"confidence,omitempty"`
+	Doubts     []Doubt    `json:"doubts,omitempty"`
 }
 
 // Match is the source value a number was compared with.
@@ -82,6 +87,11 @@ func CheckWith(answer string, sources []Source, opts Options) []Mark {
 		if marks[i].Status == NotFound {
 			marks[i] = deriveMark(marks[i], values, quoted)
 		}
+	}
+
+	// Step 7: how much each mark proves.
+	for i := range marks {
+		marks[i] = confide(marks[i], values)
 	}
 	return marks
 }

@@ -2027,6 +2027,49 @@
      "status": "found"
     }
    ]
+  },
+  {
+   "name": "dates: all numbers, settled by another date",
+   "note": "03/25/2015 can only be month first, so 04/07/2015 is read month first too: 7 April. The tool says 4 July, so it is not found.",
+   "answer": "The trial ran from 03/25/2015 to 04/07/2015.",
+   "sources": [
+    {
+     "name": "trial",
+     "data": {
+      "start": "2015-03-25",
+      "end": "2015-07-04"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "text": "03/25/2015",
+     "status": "found"
+    },
+    {
+     "text": "04/07/2015",
+     "status": "not_found"
+    }
+   ]
+  },
+  {
+   "name": "dates: Japanese era year",
+   "note": "令和7年 is 2025.",
+   "answer": "納期は令和7年1月7日です。",
+   "sources": [
+    {
+     "name": "order",
+     "data": {
+      "due": "2025-01-07"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "text": "令和7年1月7日",
+     "status": "found"
+    }
+   ]
   }
  ]
 }

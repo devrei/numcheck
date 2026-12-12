@@ -56,6 +56,18 @@ for _, m := range marks {
 
 `testdata/cases.json` holds the cases every implementation must pass.
 
+## Limitations
+
+numcheck checks that numbers trace to the tool results. It does not check that they are true, or that they are used for the right thing.
+
+- **Tool results only.** A number that is right in the world but absent from the tool results is not found; a wrong number in a tool result is found.
+- **Numbers, not meaning.** If the answer says 41% of uses start *after* 7 p.m. when the tool said *before* 4 p.m., the 41% is still found. One chance match with a bare number also shows as found; only single digits and numbers several values give are marked weak.
+- **Units are guessed from key names.** `price_p`, `cost_gbp`, `wh_by_hour`, `share_of_uses` are understood; other naming is matched more loosely. `price_p` is read as pence, not pence per kWh.
+- **Derived numbers use two values** and the combinations listed in [derive.go](derive.go). A figure worked out from three values (washer ÷ (washer + dryer)) is not found.
+- **Rounding must be right to be found.** 26% against a source's 26.58% is near, not found, because 26.58 rounds to 27.
+- **Formats not read yet:** number words ("a third", "twice"), large-number units (만, 억, 万, lakh, crore), `1.2k` and `£1.5m`, negative numbers (the sign is dropped), thousands grouped by an ordinary space, digits other than 0-9 (`４１`, `٤١`), and dates other than `2015-01-07`. Hedges ("about", "roughly") are recognised in English only.
+- **No exchange rates.** £ and € amounts are never compared with each other; `¥` is read as yen.
+
 ## Licence
 
 MIT

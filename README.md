@@ -9,7 +9,7 @@ Each number in the answer is marked:
 - **found**: it matches a value in the tool results, allowing for the rounding the answer shows
 - **weak**: found, but proves little: a bare single digit, or a bare number several values give ("It ran 3 times": most tool results hold a 3 somewhere)
 - **derived**: no value gives it, but two do (1.43 kWh × 33p = £0.47), or it totals several the answer lists ($186.06 + $202.13 + $339.85 = $728.04)
-- **near**: it is close to a value but doesn't match it
+- **near**: it is close to a value but doesn't match it. A near number that two other values the answer quotes work out is derived instead: "$314 ($137 + $177)" beside a $315 fare
 - **not found**: nothing in the tool results is close; the nearest value is reported
 
 A found, weak or derived number also gets a **confidence**: high, medium or low, with the doubts behind it. `£42.50` found in a `total_gbp` field is high; `12` found among untyped numbers is medium ("few digits shown"); a weak number is low. Doubts include a unit left off, a conversion from a value with no unit, more than one value giving the number, a dropped sign, a date with no year, an identifier given only by its number and a number read two ways. The worst doubt decides.

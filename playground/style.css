@@ -119,6 +119,9 @@ h1 {
   background: var(--ink);
 }
 
+footer { padding-bottom: 40px; color: var(--muted); font-size: 14px; }
+footer p { margin: 0; padding-top: 20px; border-top: 1px solid var(--line); }
+
 .controls { display: flex; flex-wrap: wrap; gap: 16px; margin: 0 0 12px; }
 .controls label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--muted); }
 select, textarea {

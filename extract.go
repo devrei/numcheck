@@ -56,10 +56,17 @@ var currencies = map[string]string{
 const (
 	symbols = `R\$|[£$€₱₩¥₹]`
 	codes   = `(?:GBP|USD|EUR|PHP|KRW|JPY|CNY|INR|BRL)`
-	// Digits: Indian grouping (1,00,000); groups of three split by , . ' ’ or a no-break space,
-	// with an optional decimal part (1,234.56, 1.234,56, 1 234,56, 1'234.56); or plain digits with
-	// an optional decimal part after a point or comma (1.5, 1,5).
-	digits = `\d{1,2}(?:,\d{2})+,\d{3}|\d{1,3}(?:[,.'’\x{00A0}\x{202F}]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?`
+	// Digits, in the order they are tried:
+	//   - Indian grouping: 1,00,000
+	//   - groups of three split by plain spaces, only where that can't be two numbers: two or more
+	//     groups (1 234 567), or one group before a decimal comma (1 234,5). "3 120" stays two numbers.
+	//   - groups of three split by , . ' ’ or a no-break space, with an optional decimal part:
+	//     1,234.56, 1.234,56, 1 234,56 (no-break), 1'234.56
+	//   - plain digits with an optional decimal part after a point or comma: 1.5, 1,5
+	digits = `\d{1,2}(?:,\d{2})+,\d{3}` +
+		`|\d{1,3}(?: \d{3}){2,}(?:[.,]\d+)?|\d{1,3} \d{3},\d+` +
+		`|\d{1,3}(?:[,.'’\x{00A0}\x{202F}]\d{3})+(?:[.,]\d+)?` +
+		`|\d+(?:[.,]\d+)?`
 )
 
 var (

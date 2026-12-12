@@ -47,7 +47,7 @@ type Reading struct {
 // setDigits reads a number's digits, which may use a decimal point or comma and group thousands
 // with commas, points, apostrophes or no-break spaces.
 func (n *Number) setDigits(s string) {
-	s = strings.NewReplacer("'", "", "’", "", "\u00a0", "", "\u202f", "").Replace(s)
+	s = strings.NewReplacer("'", "", "’", "", "\u00a0", "", "\u202f", "", " ", "").Replace(s)
 	commas, points := strings.Count(s, ","), strings.Count(s, ".")
 	read := func(decimal string) Reading {
 		grouping := ","

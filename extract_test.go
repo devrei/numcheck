@@ -28,6 +28,9 @@ func TestExtract(t *testing.T) {
 		{"It ran 3 times.", []want{{"3", 3, 0, Plain, "", false}}},
 		{"12 a.m. and 12 p.m.", []want{{"12 a.m.", 0, 0, Time, "", false}, {"12 p.m.", 12, 0, Time, "", false}}},
 		{"4 people", []want{{"4", 4, 0, Plain, "", false}}},
+		{"Итого 1 234,5 кВт·ч", []want{{"1 234,5", 1234.5, 1, Plain, "", false}}},
+		{"population 1 234 567", []want{{"1 234 567", 1234567, 0, Plain, "", false}}},
+		{"days 3 120 kWh", []want{{"3", 3, 0, Plain, "", false}, {"120 kWh", 120, 0, Plain, "kWh", false}}},
 	}
 	for _, c := range cases {
 		got := Extract(c.in)

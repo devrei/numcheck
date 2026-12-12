@@ -24,6 +24,8 @@ func TestDigits(t *testing.T) {
 		{"1\u00a0234,5", 1234.5, 1, true, 0, ','},
 		{"1'234.5", 1234.5, 1, false, 0, '.'},
 		{"12", 12, 0, false, 0, 0},
+		{"1 234 567", 1234567, 0, false, 0, 0},
+		{"1 234,5", 1234.5, 1, true, 0, markComma},
 	}
 	for _, c := range cases {
 		var n Number

@@ -25,7 +25,7 @@ const (
 
 // isBare reports whether n carries nothing that limits what it can match.
 func isBare(n Number) bool {
-	return n.Kind == Plain && n.Unit == ""
+	return n.Kind == Plain && n.Unit == "" && n.Role != Identifier
 }
 
 // weakReason says why a found number is weak, or "" when it isn't.

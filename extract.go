@@ -32,6 +32,7 @@ type Number struct {
 	Value    float64 `json:"value"`
 	Decimals int     `json:"decimals"` // digits shown after the decimal mark: 1.43 has 2
 	Kind     Kind    `json:"kind"`
+	Role     Role    `json:"role,omitempty"`   // identifier for a code like "A-1043" (identifiers.go); empty for a quantity
 	Unit     string  `json:"unit,omitempty"`   // "£", "€", "p", "kWh", ...
 	Approx   bool    `json:"approx,omitempty"` // "about", "roughly", "~" just before it; always for fractions in words
 	Signed   bool    `json:"signed,omitempty"` // written with a sign: "-5%", "+5%", "minus 3" (sign.go); Value carries it
@@ -205,7 +206,8 @@ func extractASCII(text string) []Number {
 	sortByStart(out)
 	out = joinSpaceGroup(text, out)
 	shareRanges(text, out)
-	return withSigns(text, mergeUnitParts(text, out)) // "-5%", "minus 3" (sign.go)
+	out = withSigns(text, mergeUnitParts(text, out)) // "-5%", "minus 3" (sign.go)
+	return identifiers(text, out)                    // "A-1043", "#1043" (identifiers.go)
 }
 
 // readingAt reads the number starting at start, trying readingsAt in order, and returns the

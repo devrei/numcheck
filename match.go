@@ -40,6 +40,9 @@ func mark(n Number, values []Value) Mark {
 	if n.Kind == Date {
 		return markDate(n, values)
 	}
+	if n.Role == Identifier {
+		return Mark{Number: n, Status: NotFound} // never as a quantity
+	}
 	best := Mark{Number: n, Status: NotFound}
 	var bestC signed
 	bestGap := gap(math.Inf(1))

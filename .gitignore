@@ -7,3 +7,6 @@
 # Build output
 /bin/
 *.test
+
+# Playground site, built by playground/build.sh
+/_site/

@@ -2369,6 +2369,38 @@
      "status": "found"
     }
    ]
+  },
+  {
+   "name": "numbers in one text are told apart",
+   "note": "Made-up data in the shape of a τ-bench airline conversation. The policy text holds $30 and $100 under one path. The answer quotes $30, not $100, so $298 near the $304 fare is not worked out as $100 + $198.",
+   "answer": "Insurance is $30 and your gift card covers $198. You will pay $298.",
+   "sources": [
+    {
+     "name": "policy",
+     "text": "Travel insurance costs $30 per passenger. Compensation is $100 per passenger."
+    },
+    {
+     "name": "get_user_details",
+     "data": {
+      "gift_card_balance": 198,
+      "fare": 304
+     }
+    }
+   ],
+   "expect": [
+    {
+     "text": "$30",
+     "status": "found"
+    },
+    {
+     "text": "$198",
+     "status": "found"
+    },
+    {
+     "text": "$298",
+     "status": "near"
+    }
+   ]
   }
  ]
 }

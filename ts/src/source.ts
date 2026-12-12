@@ -173,8 +173,9 @@ export function isBareWhole(n: Num): boolean {
   return isBare(n) && n.decimals === 0 && !n.other && !n.signed && !n.words && n.scale === 0
 }
 
-/** Names one value in one source, for telling values apart. */
-export const valueKey = (v: Value): string => JSON.stringify([v.source, v.path])
+/** Names one value in one source, for telling values apart. A text, or a JSON string, holds many
+ * numbers under one path, so the number itself is part of the key. */
+export const valueKey = (v: Value): string => JSON.stringify([v.source, v.path, v.text ?? "", v.value])
 
 /** Whether the source says what the value is: a share, pence, kWh, a date... */
 export const hasKnownUnit = (v: Value): boolean => !(v.kind === "plain" && v.unit === "")

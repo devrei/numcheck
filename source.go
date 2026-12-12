@@ -230,14 +230,17 @@ func isBareWhole(n Number) bool {
 	return isBare(n) && n.Decimals == 0 && n.Other == nil && !n.Signed && !n.Words && n.Scale == 0
 }
 
-// ValueKey names one value in one source, for telling values apart.
+// ValueKey names one value in one source, for telling values apart. A text, or a JSON string, holds
+// many numbers under one path, so the number itself is part of the key.
 type ValueKey struct {
 	Source string
 	Path   string
+	Text   string
+	Value  float64
 }
 
 // Key names the value.
-func (v Value) Key() ValueKey { return ValueKey{v.Source, v.Path} }
+func (v Value) Key() ValueKey { return ValueKey{v.Source, v.Path, v.Text, v.Value} }
 
 // hasKnownUnit reports whether the source says what the value is: a share, pence, kWh, a date...
 func (v Value) hasKnownUnit() bool { return !(v.Kind == Plain && v.Unit == "") }

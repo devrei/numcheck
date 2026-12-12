@@ -16,6 +16,7 @@
 // Times written other ways ("16:00", "4 p.m.", "16時") are read in extract.ts and get their ISO
 // form here. Port of positions.go.
 
+import { wordDates } from "./dates.ts"
 import { boundary, type Num, newNum } from "./extract.ts"
 
 /** Groups 1-3 the date; 4 the time (hour 5, minute 6, second 7), 8 the offset. */
@@ -25,7 +26,8 @@ const secondsRe = /(\d{1,2}):(\d{2}):(\d{2})/dg
 
 type Span = [start: number, end: number]
 
-/** The ISO 8601 dates, date-times and times with seconds in text (digits already 0-9). taken lists
+/** The ISO 8601 dates, date-times and times with seconds in text (digits already 0-9), and the
+ * dates written in words (dates.ts). taken lists
  * the spans they cover, valid or not, so no other number is read inside them. */
 export function isoPositions(text: string): { ns: Num[]; taken: Span[] } {
   const ns: Num[] = [], taken: Span[] = []
@@ -49,6 +51,9 @@ export function isoPositions(text: string): { ns: Num[]; taken: Span[] } {
       if (t) ns.push(t)
     }
   }
+  const dates = wordDates(text, taken) // "7 January 2015", "2015年1月7日" (dates.ts)
+  ns.push(...dates.ns)
+  taken.push(...dates.spans)
   for (const m of text.matchAll(secondsRe)) {
     const start = m.index, end = start + m[0].length
     if (inside(taken, start)) continue

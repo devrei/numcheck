@@ -134,11 +134,19 @@ function oneTypo(a: string, b: string): boolean {
  * written (٢٠١٥-٠١-٠٧ is 2015-01-07). */
 function markDate(n: Num, values: Value[]): MarkState {
   for (const v of values) {
-    if (v.kind === "date" && v.iso === n.iso) {
+    if (v.kind === "date" && sameDate(n.iso, v.iso)) {
       return { ...unmarked(n), status: "found", match: { ...v, as: 0, how: "", unsigned: false } }
     }
   }
   return unmarked(n)
+}
+
+/** Whether two ISO 8601 dates are the same day. A date without a year ("--01-07") is the same day
+ * as that date in any year. */
+function sameDate(a: string, b: string): boolean {
+  if (a.startsWith("--") && b.length === "2015-01-07".length) return a.slice(1) === b.slice(4)
+  if (b.startsWith("--") && a.length === "2015-01-07".length) return b.slice(1) === a.slice(4)
+  return a === b
 }
 
 /** Whether as, rounded to the answer's decimals, gives the answer's number; if not, whether it is

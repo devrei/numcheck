@@ -74,3 +74,20 @@ test("times compare by distance on the clock", () => {
     assert.deepEqual(got, [want], answer)
   }
 })
+
+test("extractNumbers reads dates written with month names or 年月日", () => {
+  const cases: [string, string][] = [
+    ["2015年1月7日に", "2015年1月7日=2015-01-07"], ["2015년 1월 7일에", "2015년 1월 7일=2015-01-07"],
+    ["7 января 2015 г.", "7 января 2015=2015-01-07"], ["٧ يناير ٢٠١٥", "٧ يناير ٢٠١٥=2015-01-07"],
+    ["7 בינואר 2015", "7 בינואר 2015=2015-01-07"], ["7 जनवरी 2015", "7 जनवरी 2015=2015-01-07"],
+    ["৭ জানুয়ারি ২০১৫", "৭ জানুয়ারি ২০১৫=2015-01-07"], ["7 มกราคม 2558", "7 มกราคม 2558=2015-01-07"],
+    ["2015 ж. 7 қаңтар", "2015 ж. 7 қаңтар=2015-01-07"], ["ngày 7 tháng 1 năm 2015", "7 tháng 1 năm 2015=2015-01-07"],
+    ["noong Enero 7, 2015", "Enero 7, 2015=2015-01-07"], ["ika-7 ng Enero 2015", "ika-7 ng Enero 2015=2015-01-07"],
+    ["the 7th of January", "7th of January=--01-07"], ["Dec 5, 2025", "Dec 5, 2025=2025-12-05"],
+    ["set 5 timers", ""], ["31 April 2015", ""], ["listopad 5", ""],
+  ]
+  for (const [text, want] of cases) {
+    const got = extractNumbers(text).filter((n) => n.kind === "date").map((n) => `${n.text}=${n.iso}`)
+    assert.equal(got.join(" "), want, text)
+  }
+})

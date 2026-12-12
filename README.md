@@ -32,6 +32,16 @@ A source ending in `.json` is read as JSON; anything else as text. Units are rea
 
 The example is real: a tool result from [appliance-usage](https://github.com/devrei/appliance-usage) and two answers a local model gave to it. The first says 42% where the tool said 0.41; the second works out £0.47 itself, which numcheck finds as 1.43 kWh × 33p.
 
+## Number formats
+
+Answers don't always come in English, so numcheck reads:
+
+- decimal commas and other thousands separators: `1,5`, `1.234,56`, `1 234,56` (no-break space), `1'234.56`, Indian `1,00,000`
+- currency symbols and ISO codes before or after the number: `£12`, `12,50 €`, `₱1,250`, `12,000원`, `₹`, `¥`, `R$`, `EUR 12`, `12 USD`
+- a percent sign before the number, as in Turkish: `%41`
+
+`1,234` is 1234 in English and 1.234 in German. numcheck settles it from the answer's other numbers (`3,4` elsewhere means decimal commas), and when nothing settles it, reads it both ways and keeps the reading a source gives, noting which. A model may answer in a language nobody expected, so this is the default; `-decimal point` or `-decimal comma` (`Options.Decimal` in Go) fixes it instead.
+
 ## Library
 
 ```go

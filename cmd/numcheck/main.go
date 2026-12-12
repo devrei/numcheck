@@ -4,8 +4,8 @@
 //	cat answer.txt | numcheck - tool.json
 //
 // A source ending in .json is read as JSON; anything else as plain text. Each source is named after
-// its file. The exit status is 0 when every number is found or near, 1 when any is not found, and 2
-// when the command can't run.
+// its file. The exit status is 0 when every number is found or near, 1 when any is not found or
+// miscalculated (a sum the answer writes out is wrong), and 2 when the command can't run.
 package main
 
 import (
@@ -92,7 +92,7 @@ func main() {
 		report(os.Stdout, st, answerName, names, answer, marks, *all, width())
 	}
 	for _, m := range marks {
-		if m.Status == numcheck.NotFound {
+		if m.Status == numcheck.NotFound || m.Status == numcheck.Miscalculated {
 			os.Exit(1)
 		}
 	}

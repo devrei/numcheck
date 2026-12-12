@@ -13,7 +13,7 @@ import (
 
 // style holds the terminal codes; all empty when colour is off.
 type style struct {
-	reset, bold, dim, found, weak, derived, near, missing, rule string
+	reset, bold, dim, found, weak, derived, near, missing, wrong, rule string
 }
 
 func newStyle(color bool) style {
@@ -29,6 +29,7 @@ func newStyle(color bool) style {
 		derived: "\x1b[38;5;111m",
 		near:    "\x1b[1;38;5;214m",
 		missing: "\x1b[1;38;5;203m",
+		wrong:   "\x1b[1;38;5;170m",
 		rule:    "\x1b[38;5;238m",
 	}
 }
@@ -43,6 +44,8 @@ func (s style) of(st numcheck.Status) string {
 		return s.derived
 	case numcheck.Near:
 		return s.near
+	case numcheck.Miscalculated:
+		return s.wrong
 	}
 	return s.missing
 }
@@ -212,7 +215,7 @@ func superscript(n int) []rune {
 	return out
 }
 
-var label = map[numcheck.Status]string{numcheck.Found: "found", numcheck.Weak: "weak", numcheck.Derived: "derived", numcheck.Near: "near", numcheck.NotFound: "not found"}
+var label = map[numcheck.Status]string{numcheck.Found: "found", numcheck.Weak: "weak", numcheck.Derived: "derived", numcheck.Near: "near", numcheck.NotFound: "not found", numcheck.Miscalculated: "miscalculated"}
 
 // notes prints one block per listed number:
 //
@@ -233,6 +236,17 @@ func notes(w io.Writer, s style, marks []numcheck.Mark, listed []int) {
 			s.bold, text, strings.Repeat(" ", numW-textWidth(text)), s.of(m.Status), pad(label[m.Status], labW), s.reset)
 		indent := margin + strings.Repeat(" ", 3+numW+2+labW+2)
 
+		if eq := m.Equation; eq != nil && (m.Status == numcheck.Miscalculated || m.Status == numcheck.Derived) {
+			if m.Status == numcheck.Miscalculated {
+				fmt.Fprintf(w, "%s%s %sis%s %s\n", lead, eq.Working, s.dim, s.reset, m.Gives())
+				fmt.Fprintf(w, "%s%sthe answer works it out wrongly%s\n", indent, s.dim, s.reset)
+				continue
+			}
+			fmt.Fprintf(w, "%s%s %s= %s%s\n", lead, eq.Working, s.dim, s.reset, text)
+			fmt.Fprintf(w, "%s%sworked out in the answer%s\n", indent, s.dim, s.reset)
+			confidence(w, s, m, indent)
+			continue
+		}
 		if m.Match == nil {
 			fmt.Fprintf(w, "%s%snothing to compare it with%s\n", lead, s.dim, s.reset)
 			continue
@@ -367,7 +381,7 @@ func summary(w io.Writer, s style, marks []numcheck.Mark, width int) {
 		fmt.Fprintf(w, "%s%sno numbers in the answer%s\n", margin, s.dim, s.reset)
 		return
 	}
-	order := []numcheck.Status{numcheck.Found, numcheck.Weak, numcheck.Derived, numcheck.Near, numcheck.NotFound}
+	order := []numcheck.Status{numcheck.Found, numcheck.Weak, numcheck.Derived, numcheck.Near, numcheck.NotFound, numcheck.Miscalculated}
 
 	// Each status gets its share of the bar, and at least one block when it has any.
 	cells := map[numcheck.Status]int{}

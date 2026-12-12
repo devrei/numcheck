@@ -49,6 +49,12 @@ var keyHints = map[string]hint{
 	"gbp": {Money, "£"}, "pounds": {Money, "£"},
 	"usd": {Money, "$"}, "dollars": {Money, "$"},
 	"eur": {Money, "€"}, "euros": {Money, "€"},
+	"php": {Money, "₱"}, "pesos": {Money, "₱"},
+	"krw": {Money, "₩"}, "won": {Money, "₩"},
+	"jpy": {Money, "¥"}, "yen": {Money, "¥"},
+	"cny": {Money, "CN¥"}, "yuan": {Money, "CN¥"}, "rmb": {Money, "CN¥"},
+	"inr": {Money, "₹"}, "rupees": {Money, "₹"},
+	"brl": {Money, "R$"}, "reais": {Money, "R$"},
 	"pct": {Percent, ""}, "percent": {Percent, ""}, "percentage": {Percent, ""},
 	"share": {Share, ""}, "shares": {Share, ""}, "ratio": {Share, ""}, "fraction": {Share, ""}, "proportion": {Share, ""},
 	"kwh": {Plain, "kWh"}, "wh": {Plain, "Wh"}, "kw": {Plain, "kW"}, "w": {Plain, "W"}, "watts": {Plain, "W"},
@@ -107,7 +113,7 @@ func (s Source) number(path string, h hint, v float64) Value {
 }
 
 func (s Source) fromText(out []Value, path, text string) []Value {
-	for _, n := range Extract(text) {
+	for _, n := range settle(Extract(text), DecimalAuto) { // still unsettled: read the English way
 		out = append(out, Value{Source: s.Name, Path: path, Value: n.Value, Kind: n.Kind, Unit: n.Unit, Text: strings.TrimSpace(n.Text)})
 	}
 	return out

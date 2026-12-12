@@ -5,6 +5,8 @@ import (
 	"math"
 	"strconv"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 )
 
 // Status is what Check found for one number.
@@ -29,6 +31,9 @@ type Mark struct {
 	Number
 	Status Status `json:"status"`
 	Match  *Match `json:"match,omitempty"`
+	// Ambiguous: the number could be read two ways ("1,234") and nothing in the answer said which;
+	// Number holds the reading used, Other the one not used.
+	Ambiguous bool `json:"ambiguous,omitempty"`
 }
 
 // Match is the source value a number was compared with.
@@ -44,27 +49,97 @@ type Match struct {
 
 // Check marks every number in answer against the numbers in sources.
 func Check(answer string, sources []Source) []Mark {
+	return CheckWith(answer, sources, Options{})
+}
+
+// Decimal is the mark an answer uses for decimals, which decides how "1,234" and "1.234" are read.
+type Decimal int
+
+const (
+	// DecimalAuto learns the mark from the answer's numbers that can only be read one way ("1,5",
+	// "1.234,56", "1,234.56"). When those don't settle it, each number like "1,234" is read both ways
+	// and the reading a source gives is kept: a model may answer in a language nobody expected.
+	DecimalAuto Decimal = iota
+	DecimalPoint
+	DecimalComma
+)
+
+// Options change how Check reads an answer. The zero value is the default.
+type Options struct {
+	Decimal Decimal
+}
+
+// CheckWith is Check with options.
+func CheckWith(answer string, sources []Source, opts Options) []Mark {
 	var values []Value
 	for _, s := range sources {
 		values = append(values, s.Values()...)
 	}
-	numbers := Extract(answer)
+	numbers := settle(Extract(answer), opts.Decimal)
 	marks := make([]Mark, len(numbers))
 	quoted := map[[2]string]bool{} // source values the answer quotes
 	for i, n := range numbers {
 		marks[i] = mark(n, values)
+		if n.Other != nil { // still read two ways: keep the reading a source gives
+			if other := mark(n.reading(*n.Other), values); rank(other.Status) > rank(marks[i].Status) {
+				other.Other = &Reading{n.Value, n.Decimals, n.DecimalComma}
+				marks[i] = other
+			}
+			marks[i].Ambiguous = true
+		}
 		if m := marks[i].Match; marks[i].Status != NotFound && m != nil {
 			quoted[[2]string{m.Source, m.Path}] = true
 		}
 	}
-	for i, n := range numbers {
-		if marks[i].Status == NotFound {
+	for i := range marks {
+		if marks[i].Status != NotFound {
+			continue
+		}
+		tries := []Number{marks[i].Number}
+		if o := marks[i].Other; o != nil {
+			tries = append(tries, marks[i].Number.reading(*o))
+		}
+		for _, n := range tries {
 			if d := derive(n, values, quoted); d != nil {
-				marks[i].Status, marks[i].Match = Derived, d
+				ambiguous := marks[i].Ambiguous
+				marks[i] = Mark{Number: n, Status: Derived, Match: d, Ambiguous: ambiguous}
+				break
 			}
 		}
 	}
 	return marks
+}
+
+// settle reads each number like "1,234" one way when the decimal mark is known: from d, or else
+// from the numbers that show it beyond doubt, when they agree. Numbers it can't settle keep Other.
+func settle(ns []Number, d Decimal) []Number {
+	if d == DecimalAuto {
+		points, commas := 0, 0
+		for _, n := range ns {
+			switch n.style {
+			case '.':
+				points++
+			case ',':
+				commas++
+			}
+		}
+		switch {
+		case points > 0 && commas == 0:
+			d = DecimalPoint
+		case commas > 0 && points == 0:
+			d = DecimalComma
+		}
+	}
+	for i, n := range ns {
+		switch {
+		case n.Other == nil:
+		case d == DecimalPoint:
+			ns[i].Other = nil
+		case d == DecimalComma:
+			ns[i] = n.reading(*n.Other)
+		}
+	}
+	return ns
 }
 
 type reading struct {
@@ -227,6 +302,9 @@ func (m Mark) Explain() string {
 	if m.Match.Path != "" {
 		where += ": " + m.Match.Path
 	}
+	if m.Ambiguous {
+		where = "read as " + strconv.FormatFloat(m.Value, 'f', -1, 64) + "; " + where
+	}
 	if m.Status == Derived {
 		with := m.Match.With.Path
 		if m.Match.With.Source != m.Match.Source {
@@ -264,15 +342,27 @@ func format(n Number, v float64) string {
 	if d := min(n.Decimals+2, 4); strings.Contains(s, ".") && len(s)-strings.Index(s, ".")-1 > d {
 		s = strings.TrimRight(strings.TrimRight(strconv.FormatFloat(v, 'f', d, 64), "0"), ".")
 	}
+	if n.DecimalComma {
+		s = strings.Replace(s, ".", ",", 1)
+	}
 	switch {
 	case n.Kind == Percent:
 		return s + "%"
 	case n.Kind == Money && n.Unit == "p":
 		return s + "p"
+	case n.Kind == Money && unitAfter(n):
+		return s + " " + n.Unit
 	case n.Kind == Money:
 		return n.Unit + s
 	case n.Unit != "":
 		return s + " " + n.Unit
 	}
 	return s
+}
+
+// unitAfter reports whether a number's currency follows it, as in "12,50 €".
+func unitAfter(n Number) bool {
+	t := strings.TrimSpace(n.Text)
+	r, _ := utf8.DecodeRuneInString(t)
+	return t != "" && unicode.IsDigit(r)
 }

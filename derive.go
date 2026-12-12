@@ -48,10 +48,11 @@ func moneyDim(unit string) (dim, bool) {
 	switch unit {
 	case "p":
 		return dim{"money£", 0.01}, true
-	case "£", "$", "€":
+	case "":
+		return dim{}, false
+	default:
 		return dim{"money" + unit, 1}, true
 	}
-	return dim{}, false
 }
 
 func unitDim(unit string) (dim, bool) {

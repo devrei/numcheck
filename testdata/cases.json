@@ -454,6 +454,198 @@
      "status": "not_found"
     }
    ]
+  },
+  {
+   "name": "decimal comma (German)",
+   "note": "1,43 has two digits after the comma, so it can only be a decimal comma. 16:00 is in no source here.",
+   "answer": "Der Geschirrspüler braucht etwa 1,43 kWh pro Gang; 41 % der Gänge starten vor 16:00. Das kostet 0,47 € pro Gang.",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "per_use_kwh": 1.43,
+      "share_before_16": 0.41,
+      "price_eur": 0.33
+     }
+    }
+   ],
+   "expect": [
+    {
+     "text": "1,43 kWh",
+     "status": "found"
+    },
+    {
+     "text": "41 %",
+     "status": "found"
+    },
+    {
+     "text": "16:00",
+     "status": "not_found"
+    },
+    {
+     "text": "0,47 €",
+     "status": "derived"
+    }
+   ]
+  },
+  {
+   "name": "grouping with points, settled by a decimal comma elsewhere",
+   "note": "3,4 shows the answer writes decimals with a comma, so 1.234 is one thousand two hundred and thirty-four.",
+   "answer": "Er verbrauchte 1.234 kWh im Jahr, also 3,4 kWh am Tag.",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "year_kwh": 1234,
+      "day_kwh": 3.4
+     }
+    }
+   ],
+   "expect": [
+    {
+     "text": "1.234 kWh",
+     "status": "found"
+    },
+    {
+     "text": "3,4 kWh",
+     "status": "found"
+    }
+   ]
+  },
+  {
+   "name": "an unsettled number is read both ways",
+   "note": "Nothing else in the answer shows its decimal mark, so 1.234 is tried as 1.234 and as 1234; the source gives 1234.",
+   "answer": "Es kostet 1.234 €.",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "cost_eur": 1234
+     }
+    }
+   ],
+   "expect": [
+    {
+     "text": "1.234 €",
+     "status": "found"
+    }
+   ]
+  },
+  {
+   "name": "a settled reading is not second-guessed",
+   "note": "0.5 shows the answer writes decimals with a point, so 1.234 is one and a bit, which no source gives.",
+   "answer": "It used 1.234 kWh, or 0.5 kWh an hour.",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "total_kwh": 1234,
+      "hourly_kwh": 0.5
+     }
+    }
+   ],
+   "expect": [
+    {
+     "text": "1.234 kWh",
+     "status": "not_found"
+    },
+    {
+     "text": "0.5 kWh",
+     "status": "found"
+    }
+   ]
+  },
+  {
+   "name": "spaces and apostrophes group thousands (French, Swiss)",
+   "answer": "Total : 1 234,56 €, soit 1'234.56 $ hors taxes.",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "total_eur": 1234.56,
+      "total_usd": 1234.56
+     }
+    }
+   ],
+   "expect": [
+    {
+     "text": "1 234,56 €",
+     "status": "found"
+    },
+    {
+     "text": "1'234.56 $",
+     "status": "found"
+    }
+   ]
+  },
+  {
+   "name": "Indian grouping",
+   "answer": "The bill was ₹1,00,000 for the year.",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "bill_inr": 100000
+     }
+    }
+   ],
+   "expect": [
+    {
+     "text": "₹1,00,000",
+     "status": "found"
+    }
+   ]
+  },
+  {
+   "name": "pesos and won, symbols before and after",
+   "answer": "Ang kuryente ay ₱1,250.50 bawat buwan. 전기 요금은 12,000원입니다.",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "monthly_php": 1250.5,
+      "monthly_krw": 12000
+     }
+    }
+   ],
+   "expect": [
+    {
+     "text": "₱1,250.50",
+     "status": "found"
+    },
+    {
+     "text": "12,000원",
+     "status": "found"
+    }
+   ]
+  },
+  {
+   "name": "ISO currency codes and a percent sign first",
+   "answer": "EUR 12.50 or 13.60 USD; %41 of uses.",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "price_eur": 12.5,
+      "price_usd": 13.6,
+      "share": 0.41
+     }
+    }
+   ],
+   "expect": [
+    {
+     "text": "EUR 12.50",
+     "status": "found"
+    },
+    {
+     "text": "13.60 USD",
+     "status": "found"
+    },
+    {
+     "text": "%41",
+     "status": "found"
+    }
+   ]
   }
  ]
 }

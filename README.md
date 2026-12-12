@@ -12,7 +12,7 @@ Each number in the answer is marked:
 - **near**: it is close to a value but doesn't match it
 - **not found**: nothing in the tool results is close; the nearest value is reported
 
-![numcheck run on two real answers: in the first, 42% is marked near because the tool said 0.41; in the second, £0.47 is marked derived: the model worked it out as 1.43 kWh × 33p](docs/screenshot.png)
+![numcheck run on two real answers: in the first, 42% is marked near because the tool said 0.41; in the second, £0.47 is marked derived: the model worked it out as 1.43 kWh × 33p](docs/numcheck.gif)
 
 How each mark is decided, step by step, is in [doc.go](doc.go); each step has its own file.
 

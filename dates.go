@@ -10,6 +10,8 @@ package numcheck
 //     қаңтар". Month names come from Unicode CLDR for every language numcheck reads
 //     (months_cldr.go). An abbreviation counts only with a year ("Dec 5, 2025"), since many are
 //     words too: "set 5 timers", "out 3 times".
+//   - A range of days in one month gives two dates, as CLDR's interval formats write it: "May
+//     28-29, 2024" is 2024-05-28 and 2024-05-29, and so is "28–29 May 2024".
 //   - A Thai date gives its year in the Buddhist era, 543 years ahead: 7 มกราคม 2558 is 2015-01-07.
 //   - 2015年1月7日, 1月7日 (Chinese and Japanese) and 2015년 1월 7일, 1월 7일 (Korean), with Japanese
 //     era years (令和7年 is 2025, 平成27年 2015, 元年 the first year) and Taiwan's (民國104年 is 2015).
@@ -43,12 +45,16 @@ var (
 		day := `(?:ika-?)?(?P<day>\d{1,2})(?:st|nd|rd|th|er|º|°)?`                           // ika-: Tagalog ordinal
 		year := `(?:(?:พ\.ศ\.|ค\.ศ\.)[ \x{00A0}]*)?(?P<year>\d{4})(?: ?ж\.)?`                // Thai era; Kazakh "year"
 		gap := `[ \x{00A0}]*[,.\-/]?[ \x{00A0}]*(?:(?:de|del|of|ng|năm|жылғы)[ \x{00A0}]+)?` // "7 de enero"
+		// A range of days in one month, as CLDR's interval formats write it: "May 28–29, 2024".
+		day2 := `[ \x{00A0}]*[-\x{2013}\x{2014}][ \x{00A0}]*(?P<day2>\d{1,2})(?:st|nd|rd|th|er|º|°)?`
 		var out []*regexp.Regexp
 		for _, order := range []string{
 			year + gap + month + gap + day + `\.?`, // Hungarian "2015. január 7."
 			year + gap + day + gap + month,         // Kazakh "2015 ж. 7 қаңтар"
 			day + gap + month + `(?:` + gap + year + `)?`,
 			month + gap + day + `(?:` + gap + year + `)?`,
+			day + day2 + gap + month + `(?:` + gap + year + `)?`, // "28–29 May 2024"
+			month + gap + day + day2 + `(?:` + gap + year + `)?`, // "May 28-29, 2024"
 		} {
 			out = append(out, regexp.MustCompile(order))
 		}
@@ -70,21 +76,22 @@ var (
 // start inside taken. It returns them with the spans they cover.
 func wordDates(text string, taken [][2]int) (ns []Number, spans [][2]int) {
 	for pos := 0; pos < len(text); {
-		// The date that starts first, in whichever order; the longest when two start together.
-		var best Number
-		found := false
+		// The date that starts first, in whichever order; the longest when two start together. A
+		// range gives two dates.
+		var best []Number
 		for _, re := range wordDateRes {
-			if n, ok := nextWordDate(text, pos, re, taken); ok &&
-				(!found || n.Start < best.Start || n.Start == best.Start && n.End > best.End) {
-				best, found = n, true
+			if d := nextWordDate(text, pos, re, taken); d != nil && (best == nil || d[0].Start < best[0].Start ||
+				d[0].Start == best[0].Start && d[len(d)-1].End > best[len(best)-1].End) {
+				best = d
 			}
 		}
-		if !found {
+		if best == nil {
 			break
 		}
-		ns = append(ns, best)
-		spans = append(spans, [2]int{best.Start, best.End})
-		pos = best.End
+		start, end := best[0].Start, best[len(best)-1].End
+		ns = append(ns, best...)
+		spans = append(spans, [2]int{start, end})
+		pos = end
 	}
 	for _, re := range []*regexp.Regexp{cjkDateRe, koDateRe} {
 		for _, m := range re.FindAllStringSubmatchIndex(text, -1) {
@@ -118,14 +125,14 @@ func wordDates(text string, taken [][2]int) (ns []Number, spans [][2]int) {
 	return ns, spans
 }
 
-// nextWordDate finds the first date re reads in text from pos on, outside taken. A match that is no
-// date ("Room 7", whose month word is no month) doesn't end the search: the next one may start
-// inside it ("Room 7 January 2015").
-func nextWordDate(text string, pos int, re *regexp.Regexp, taken [][2]int) (Number, bool) {
+// nextWordDate finds the first date re reads in text from pos on, outside taken: one date, or two
+// for a range. A match that is no date ("Room 7", whose month word is no month) doesn't end the
+// search: the next one may start inside it ("Room 7 January 2015").
+func nextWordDate(text string, pos int, re *regexp.Regexp, taken [][2]int) []Number {
 	for pos < len(text) {
 		found := re.FindStringSubmatchIndex(text[pos:])
 		if found == nil {
-			return Number{}, false
+			return nil
 		}
 		m := make([]int, len(found))
 		for i, at := range found {
@@ -134,20 +141,22 @@ func nextWordDate(text string, pos int, re *regexp.Regexp, taken [][2]int) (Numb
 				m[i] += pos
 			}
 		}
-		if n, ok := wordDate(text, m, re); ok && !inside(taken, m[0]) {
-			return n, true
+		if d := wordDate(text, m, re); d != nil && !inside(taken, m[0]) {
+			return d
 		}
 		_, size := utf8.DecodeRuneInString(text[m[0]:])
 		pos = m[0] + size
 	}
-	return Number{}, false
+	return nil
 }
 
-// wordDate reads a match m of re as a date: false when it stands inside a word or code, its
-// month word is no month name (or an abbreviation without a year), or there is no such day.
-func wordDate(text string, m []int, re *regexp.Regexp) (Number, bool) {
+// wordDate reads a match m of re as a date, or two for a range: nil when it stands inside a word
+// or code, its month word is no month name (or an abbreviation without a year), or there is no
+// such day. A range's first date is written up to its first day ("May 28" of "May 28-29, 2024"),
+// its second from its second day ("29, 2024"); the second day must come after the first.
+func wordDate(text string, m []int, re *regexp.Regexp) []Number {
 	if !boundary(text, m[0], m[1]) {
-		return Number{}, false
+		return nil
 	}
 	y, d := atoi(text, m, re.SubexpIndex("year")), atoi(text, m, re.SubexpIndex("day"))
 	name := strings.TrimRight(strings.ToLower(sub(text, m, re.SubexpIndex("month"))), ".")
@@ -158,7 +167,20 @@ func wordDate(text string, m []int, re *regexp.Regexp) (Number, bool) {
 	if r, _ := utf8.DecodeRuneInString(name); unicode.Is(unicode.Thai, r) && y >= 2400 {
 		y -= 543 // the Buddhist era
 	}
-	return dateAt(text, m[0], m[1], y, mo, d)
+	g2 := re.SubexpIndex("day2")
+	if g2 < 0 {
+		if n, ok := dateAt(text, m[0], m[1], y, mo, d); ok {
+			return []Number{n}
+		}
+		return nil
+	}
+	d2, dayEnd := atoi(text, m, g2), m[2*re.SubexpIndex("day")+1]
+	first, ok1 := dateAt(text, m[0], dayEnd, y, mo, d)
+	second, ok2 := dateAt(text, m[2*g2], m[1], y, mo, d2)
+	if !ok1 || !ok2 || d2 <= d {
+		return nil
+	}
+	return []Number{first, second}
 }
 
 // eraStart is the year before each era's first: 令和1年 is 2019. 民國 counts from the Republic of

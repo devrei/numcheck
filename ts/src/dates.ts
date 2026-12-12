@@ -8,6 +8,8 @@
 //     қаңтар". Month names come from Unicode CLDR for every language numcheck reads
 //     (months-cldr.ts). An abbreviation counts only with a year ("Dec 5, 2025"), since many are
 //     words too: "set 5 timers", "out 3 times".
+//   - A range of days in one month gives two dates, as CLDR's interval formats write it: "May
+//     28-29, 2024" is 2024-05-28 and 2024-05-29, and so is "28–29 May 2024".
 //   - A Thai date gives its year in the Buddhist era, 543 years ahead: 7 มกราคม 2558 is 2015-01-07.
 //   - 2015年1月7日, 1月7日 (Chinese and Japanese) and 2015년 1월 7일, 1월 7일 (Korean), with Japanese
 //     era years (令和7年 is 2025, 平成27年 2015, 元年 the first year) and Taiwan's (民國104年 is 2015).
@@ -40,11 +42,15 @@ const wordDateRes: RegExp[] = (() => {
   const day = "(?:ika-?)?(?<day>\\d{1,2})(?:st|nd|rd|th|er|º|°)?" // ika-: Tagalog ordinal
   const year = "(?:(?:พ\\.ศ\\.|ค\\.ศ\\.)[ \\u{00A0}]*)?(?<year>\\d{4})(?: ?ж\\.)?" // Thai era; Kazakh "year"
   const gap = "[ \\u{00A0}]*[,.\\-/]?[ \\u{00A0}]*(?:(?:de|del|of|ng|năm|жылғы)[ \\u{00A0}]+)?" // "7 de enero"
+  // A range of days in one month, as CLDR's interval formats write it: "May 28–29, 2024".
+  const day2 = "[ \\u{00A0}]*[-\\u{2013}\\u{2014}][ \\u{00A0}]*(?<day2>\\d{1,2})(?:st|nd|rd|th|er|º|°)?"
   return [
     year + gap + month + gap + day + "\\.?", // Hungarian "2015. január 7."
     year + gap + day + gap + month, // Kazakh "2015 ж. 7 қаңтар"
     day + gap + month + "(?:" + gap + year + ")?",
     month + gap + day + "(?:" + gap + year + ")?",
+    day + day2 + gap + month + "(?:" + gap + year + ")?", // "28–29 May 2024"
+    month + gap + day + day2 + "(?:" + gap + year + ")?", // "May 28-29, 2024"
   ].map((p) => new RegExp(p, "du"))
 })()
 
@@ -66,16 +72,19 @@ const thai = /\p{Script=Thai}/u
 export function wordDates(text: string, taken: Span[]): { ns: Num[]; spans: Span[] } {
   const ns: Num[] = [], spans: Span[] = []
   for (let pos = 0; pos < text.length;) {
-    // The date that starts first, in whichever order; the longest when two start together.
-    let best: Num | undefined
+    // The date that starts first, in whichever order; the longest when two start together. A
+    // range gives two dates.
+    let best: Num[] | undefined
     for (const re of wordDateRes) {
-      const n = nextWordDate(text, pos, re, taken)
-      if (n && (!best || n.start < best.start || n.start === best.start && n.end > best.end)) best = n
+      const d = nextWordDate(text, pos, re, taken)
+      if (d && (!best || d[0].start < best[0].start ||
+        d[0].start === best[0].start && d[d.length - 1].end > best[best.length - 1].end)) best = d
     }
     if (!best) break
-    ns.push(best)
-    spans.push([best.start, best.end])
-    pos = best.end
+    const start = best[0].start, end = best[best.length - 1].end
+    ns.push(...best)
+    spans.push([start, end])
+    pos = end
   }
   for (const re of [cjkDateRe, koDateRe]) {
     for (const m of text.matchAll(re)) {
@@ -107,10 +116,10 @@ export function wordDates(text: string, taken: Span[]): { ns: Num[]; spans: Span
   return { ns, spans }
 }
 
-/** The first date re reads in text from pos on, outside taken. A match that is no date ("Room 7",
- * whose month word is no month) doesn't end the search: the next one may start inside it ("Room 7
- * January 2015"). */
-function nextWordDate(text: string, pos: number, re: RegExp, taken: Span[]): Num | undefined {
+/** The first date re reads in text from pos on, outside taken: one date, or two for a range. A
+ * match that is no date ("Room 7", whose month word is no month) doesn't end the search: the next
+ * one may start inside it ("Room 7 January 2015"). */
+function nextWordDate(text: string, pos: number, re: RegExp, taken: Span[]): Num[] | undefined {
   while (pos < text.length) {
     const m = re.exec(text.slice(pos))
     if (!m) return undefined
@@ -122,9 +131,11 @@ function nextWordDate(text: string, pos: number, re: RegExp, taken: Span[]): Num
   return undefined
 }
 
-/** A match of a date pattern read as a date: undefined when it stands inside a word or code, its
- * month word is no month name (or an abbreviation without a year), or there is no such day. */
-function wordDate(text: string, start: number, end: number, m: RegExpExecArray): Num | undefined {
+/** A match of a date pattern read as a date, or two for a range: undefined when it stands inside a
+ * word or code, its month word is no month name (or an abbreviation without a year), or there is
+ * no such day. A range's first date is written up to its first day ("May 28" of "May 28-29,
+ * 2024"), its second from its second day ("29, 2024"); the second day must come after the first. */
+function wordDate(text: string, start: number, end: number, m: RegExpExecArray): Num[] | undefined {
   if (!boundary(text, start, end)) return undefined
   const g = m.groups!
   let y = Number(g.year ?? 0)
@@ -133,7 +144,16 @@ function wordDate(text: string, start: number, end: number, m: RegExpExecArray):
   let mo = monthNames.get(name) ?? 0
   if (mo === 0 && y > 0) mo = monthAbbreviations.get(name) ?? 0 // an abbreviation only with a year
   if (thai.test(charAt(name, 0)) && y >= 2400) y -= 543 // the Buddhist era
-  return dateAt(text, start, end, y, mo, d)
+  if (g.day2 === undefined) {
+    const n = dateAt(text, start, end, y, mo, d)
+    return n && [n]
+  }
+  const d2 = Number(g.day2)
+  const offset = start - m.index // m was matched in a slice of text
+  const first = dateAt(text, start, offset + m.indices!.groups!.day![1], y, mo, d)
+  const second = dateAt(text, offset + m.indices!.groups!.day2![0], end, y, mo, d2)
+  if (!first || !second || d2 <= d) return undefined
+  return [first, second]
 }
 
 /** The year before each era's first: 令和1年 is 2019. 民國 counts from the Republic of China's

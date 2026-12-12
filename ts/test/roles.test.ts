@@ -87,6 +87,9 @@ test("extractNumbers reads dates written with month names or 年月日", () => {
     ["noong Enero 7, 2015", "Enero 7, 2015=2015-01-07"], ["ika-7 ng Enero 2015", "ika-7 ng Enero 2015=2015-01-07"],
     ["the 7th of January", "7th of January=--01-07"], ["Dec 5, 2025", "Dec 5, 2025=2025-12-05"],
     ["set 5 timers", ""], ["31 April 2015", ""], ["listopad 5", ""],
+    ["May 28-29, 2024", "May 28=2024-05-28 29, 2024=2024-05-29"], ["28–29 May 2024", "28=2024-05-28 29 May 2024=2024-05-29"],
+    ["Enero 7-8, 2015", "Enero 7=2015-01-07 8, 2015=2015-01-08"], ["7–8 января 2015 г.", "7=2015-01-07 8 января 2015=2015-01-08"],
+    ["May 10-11", "May 10=--05-10 11=--05-11"], ["28–31 February 2024", ""],
   ]
   for (const [text, want] of cases) {
     const got = extractNumbers(text).filter((n) => n.kind === "date").map((n) => `${n.text}=${n.iso}`)

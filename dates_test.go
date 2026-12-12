@@ -45,6 +45,14 @@ func TestWordDates(t *testing.T) {
 		{"Dec 5, 2025", "Dec 5, 2025=2025-12-05"},
 		{"07-Jan-2015", "07-Jan-2015=2015-01-07"},
 
+		// ranges of days: two dates
+		{"May 28-29, 2024", "May 28=2024-05-28 29, 2024=2024-05-29"},
+		{"28–29 May 2024", "28=2024-05-28 29 May 2024=2024-05-29"},
+		{"Enero 7-8, 2015", "Enero 7=2015-01-07 8, 2015=2015-01-08"}, // Tagalog
+		{"7–8 января 2015 г.", "7=2015-01-07 8 января 2015=2015-01-08"},
+		{"May 10-11", "May 10=--05-10 11=--05-11"},
+		{"28–31 February 2024", ""}, // no 31 February
+
 		// not dates
 		{"set 5 timers", ""},       // an abbreviation without a year
 		{"it ran out 3 times", ""}, // ditto

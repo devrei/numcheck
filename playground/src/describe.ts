@@ -42,6 +42,9 @@ function sentence(m: Mark, text: string, value: string): string {
       ? `One character off ${value}: a different code, or a typo.`
       : `The tool result names ${value}.`
   }
+  if (m.match?.how === "the number in an identifier") {
+    return `The tool result names ${value}; the answer gives only its number.`
+  }
   if (m.kind === "time" && m.status === "near" && m.match) {
     // A time is a position on the clock: say how far off it is, not how it rounds.
     const d = Math.abs(m.value - m.match.as) % 24

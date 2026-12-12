@@ -26,7 +26,11 @@
 //     Near when it is within Tolerance (5%, or 10% when hedged) but not a rounding;
 //     NotFound otherwise, naming the closest value.
 //
-//  5. Look for derived numbers (derive.go). A number not found may be worked out from two source
+//  5. Mark weak matches (weak.go). A found number that carries no unit and is a single digit, or
+//     that several source values give, is marked Weak: it appears in the tool result, but that
+//     proves little ("It ran 3 times": most tool results hold a 3 somewhere).
+//
+//  6. Look for derived numbers (derive.go). A number not found may be worked out from two source
 //     values: 1.43 kWh × 33p = £0.47. Only values with known units, in combinations whose units fit,
 //     and only exact roundings count, so chance matches stay rare.
 //

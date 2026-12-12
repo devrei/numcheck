@@ -7,6 +7,7 @@ type Status string
 
 const (
 	Found    Status = "found"     // a source value gives it, once rounded the way the answer rounds it
+	Weak     Status = "weak"      // found, but bare and easily matched, so it proves little (weak.go)
 	Derived  Status = "derived"   // no source value gives it, but two of them do: 1.43 kWh × 33p
 	Near     Status = "near"      // within Tolerance of a source value, but not a rounding of it
 	NotFound Status = "not_found" // nothing close; Match, if any, is the closest value
@@ -20,6 +21,10 @@ type Mark struct {
 	// Ambiguous: the number could be read two ways ("1,234") and nothing in the answer said which.
 	// Number holds the reading used, Other the one not used.
 	Ambiguous bool `json:"ambiguous,omitempty"`
+
+	// For a bare number found (Found or Weak): how many source values give it, and why it is weak.
+	Places      int        `json:"places,omitempty"`
+	WeakBecause WeakReason `json:"weak_because,omitempty"`
 }
 
 // Match is the source value a number was compared with.
@@ -62,8 +67,13 @@ func CheckWith(answer string, sources []Source, opts Options) []Mark {
 		marks[i] = markBothReadings(n, values)
 	}
 
-	// Step 5: numbers not found may be worked out from two values. Values the answer quotes
-	// elsewhere are preferred, so collect those first.
+	// Step 5: found numbers that prove little become Weak.
+	for i := range marks {
+		marks[i] = markWeak(marks[i], values)
+	}
+
+	// Step 6: numbers not found may be worked out from two values. Values the answer quotes
+	// elsewhere are preferred, so collect those first (weak numbers don't count as quotes).
 	quoted := quotedValues(marks)
 	for i := range marks {
 		if marks[i].Status == NotFound {
@@ -106,7 +116,7 @@ func deriveMark(m Mark, values []Value, quoted map[ValueKey]bool) Mark {
 func quotedValues(marks []Mark) map[ValueKey]bool {
 	quoted := map[ValueKey]bool{}
 	for _, m := range marks {
-		if m.Status != NotFound && m.Match != nil {
+		if (m.Status == Found || m.Status == Near) && m.Match != nil {
 			quoted[m.Match.Key()] = true
 		}
 	}

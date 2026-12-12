@@ -14,6 +14,7 @@ import (
 //	42% near 41.27% (timing: shares.before, 0.4127 as a percentage)
 //	£0.47 derived: 1.43 kWh × 33p = £0.4719 (timing: per_use_kwh × price_p)
 //	£412 not found; closest £0.47 (timing: cost_p, 47.3 pence as pounds)
+//	3 weak: a single digit (timing: home)
 func (m Mark) Explain() string {
 	text := strings.TrimSpace(m.Text)
 	if m.Match == nil {
@@ -39,6 +40,12 @@ func (m Mark) Explain() string {
 	switch m.Status {
 	case Found:
 		return fmt.Sprintf("%s found (%s)", text, where)
+	case Weak:
+		why := string(m.WeakBecause)
+		if m.WeakBecause == SeveralPlaces {
+			why = fmt.Sprintf("given by %d values", m.Places)
+		}
+		return fmt.Sprintf("%s weak: %s (%s)", text, why, where)
 	case Near:
 		return fmt.Sprintf("%s near %s (%s)", text, m.Shown(), where)
 	}

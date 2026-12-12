@@ -2,7 +2,7 @@ package numcheck
 
 import "math"
 
-// Step 5: look for numbers worked out from two source values.
+// Step 6: look for numbers worked out from two source values.
 //
 // A number no source value gives may still come from two of them: 1.43 kWh × 33p = £0.47.
 // Two of a few hundred values combine into almost anything, so derive is strict:

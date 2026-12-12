@@ -646,6 +646,73 @@
      "status": "found"
     }
    ]
+  },
+  {
+   "name": "weak: a bare single digit",
+   "note": "A bare 3 is in almost any tool result, so finding it proves little. 3 kWh has a unit, so it only matches energy values.",
+   "answer": "It ran 3 times and used 3 kWh.",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "runs": 3,
+      "kwh": 3
+     }
+    }
+   ],
+   "expect": [
+    {
+     "text": "3",
+     "status": "weak"
+    },
+    {
+     "text": "3 kWh",
+     "status": "found"
+    }
+   ]
+  },
+  {
+   "name": "weak: a bare number several values give",
+   "note": "Three different values hold 14, so there is no telling which one the answer meant.",
+   "answer": "It ran on 14 days.",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "days": 14,
+      "hour_peak": 14,
+      "items": [
+       14
+      ]
+     }
+    }
+   ],
+   "expect": [
+    {
+     "text": "14",
+     "status": "weak"
+    }
+   ]
+  },
+  {
+   "name": "not weak: a bare number one value gives",
+   "note": "Only one value holds 14.",
+   "answer": "It ran on 14 days.",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "days": 14,
+      "hour_peak": 19
+     }
+    }
+   ],
+   "expect": [
+    {
+     "text": "14",
+     "status": "found"
+    }
+   ]
   }
  ]
 }

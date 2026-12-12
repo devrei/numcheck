@@ -15,6 +15,7 @@
 //  5. Mark found numbers that prove little as weak (weak.ts).
 //  6. Look for numbers not found among two source values combined: derived (derive.ts).
 //  7. Say how sure each traced mark is: confidence and doubts (confidence.ts).
+//  8. Check the sums the answer writes out: worked out in the answer, or miscalculated (equation.ts).
 //
 // explain.ts says what was found in words; json.ts gives results the Go library's JSON shape.
 //
@@ -32,7 +33,8 @@ export type { Conversion } from "./convert.ts"
 export type { DateOrder } from "./dates.ts"
 export type { Decimal } from "./decimal.ts"
 export type { Op } from "./derive.ts"
-export { explain, rewritten, shown, sourceText } from "./explain.ts"
+export type { Equation } from "./equation.ts"
+export { explain, gives, rewritten, shown, sourceText } from "./explain.ts"
 export type { Kind } from "./extract.ts"
 export { MinIDDigits } from "./identifiers.ts"
 export type { Role } from "./identifiers.ts"

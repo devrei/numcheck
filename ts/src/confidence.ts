@@ -12,6 +12,7 @@
 import type { MarkState } from "./check.ts"
 import type { Conversion, Fit } from "./convert.ts"
 import { candidates, typed, unitDropped, untyped } from "./convert.ts"
+import { tracedBy } from "./equation.ts"
 import type { Num } from "./extract.ts"
 import type { Value } from "./source.ts"
 import { places } from "./weak.ts"
@@ -38,6 +39,7 @@ export type Doubt =
   | "only the number of an identifier given" // "#7359776" for gift_card_7359776
   | "worked out from two values" // derived
   | "added up from values the answer lists" // a sum of three or more
+  | "times a count the answer gives" // a written sum, "$146 × 3 passengers" (equation.ts)
 
 /** How far a doubt lowers confidence. */
 function level(d: Doubt): "medium" | "low" {
@@ -57,6 +59,33 @@ export function confide(m: MarkState, values: Value[]): MarkState {
   let confidence: Confidence = "high"
   for (const d of ds) {
     const l = level(d)
+    if (l === "low" || confidence === "high") confidence = l
+  }
+  return { ...m, confidence, doubts: ds }
+}
+
+/** A sum's result, worked out in the answer, with the confidence of its least sure number and all
+ * their doubts: the arithmetic is checked exactly, so it adds none of its own. */
+export function confideSum(m: MarkState, marks: MarkState[], counts: Set<number>): MarkState {
+  const rank: Record<string, number> = { low: 0, medium: 1, high: 2, "": -1 }
+  let confidence: Confidence = "high"
+  const ds: Doubt[] = []
+  const add = (d: Doubt) => {
+    if (!ds.includes(d)) ds.push(d)
+  }
+  for (const i of m.equation!.operands) {
+    if (counts.has(i)) {
+      add("times a count the answer gives")
+      if (confidence === "high") confidence = "medium"
+      continue
+    }
+    const o = marks[tracedBy(marks, i)]
+    if (rank[o.confidence]! < rank[confidence]!) confidence = o.confidence as Confidence
+    o.doubts.forEach(add)
+  }
+  if (m.ambiguous) {
+    add("read two ways")
+    const l = level("read two ways")
     if (l === "low" || confidence === "high") confidence = l
   }
   return { ...m, confidence, doubts: ds }

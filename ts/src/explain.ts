@@ -13,6 +13,8 @@ import { formatFixed, formatFloat, isDigit, round, trimSpace } from "./text.ts"
  *     3 weak: a single digit (timing: home) */
 export function explain(m: Mark): string {
   const text = trimSpace(m.text)
+  if (m.status === "miscalculated") return `${text} miscalculated: ${m.equation!.working} is ${gives(m)}`
+  if (m.status === "derived" && m.equation) return `${text} derived: ${m.equation.working} = ${text} (worked out in the answer)`
   if (!m.match) return text + " not found"
   let where = m.match.source
   if (m.match.path) where += ": " + m.match.path
@@ -37,6 +39,23 @@ export function explain(m: Mark): string {
       return `${text} near ${shown(m)} (${where})`
   }
   return `${text} not found; closest ${shown(m)} (${where})`
+}
+
+/** What the sum the answer writes out for m comes to, written as the answer writes m: "$1,427" for
+ * "$1,625 - $198 = $1,472". "" without an equation. */
+export function gives(m: Mark): string {
+  return m.equation ? groupedLike(m, format(m, m.equation.gives)) : ""
+}
+
+/** Groups the thousands of the number in s the way n's text does, if it does: "$1427" becomes
+ * "$1,427" for an answer that writes "$1,472". */
+function groupedLike(n: Mark, s: string): string {
+  const sep = n.decimal_comma ? "." : ","
+  if (!n.text.replace(new RegExp("\\" + sep + "+$"), "").includes(sep)) return s
+  const m = /\d+/.exec(s)
+  if (!m) return s
+  const whole = m[0].replace(/\B(?=(\d{3})+$)/g, sep)
+  return s.slice(0, m.index) + whole + s.slice(m.index + m[0].length)
 }
 
 /** The matched source value written the way the answer writes its number: "41.27%" for a source's

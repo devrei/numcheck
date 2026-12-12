@@ -9,6 +9,8 @@ import type { DateOrder } from "./dates.ts"
 import { settleDates } from "./dates.ts"
 import type { Op } from "./derive.ts"
 import { derive, sumOfQuoted } from "./derive.ts"
+import type { Equation } from "./equation.ts"
+import { checkEquations } from "./equation.ts"
 import type { Kind, Num } from "./extract.ts"
 import { extractNumbers } from "./extract.ts"
 import type { Role } from "./identifiers.ts"
@@ -24,8 +26,10 @@ import { markWeak } from "./weak.ts"
  *  - "weak": found, but bare and easily matched, so it proves little (weak.ts)
  *  - "derived": no source value gives it, but two of them do: 1.43 kWh × 33p
  *  - "near": within Tolerance of a source value, but not a rounding of it
- *  - "not_found": nothing close; match, if any, is the closest value */
-export type Status = "found" | "weak" | "derived" | "near" | "not_found"
+ *  - "not_found": nothing close; match, if any, is the closest value
+ *  - "miscalculated": the answer writes out a sum, "$1,625 - $1,327 = $289", and the sum is wrong
+ *    (equation.ts); equation says what it comes to */
+export type Status = "found" | "weak" | "derived" | "near" | "not_found" | "miscalculated"
 
 /** One number in the answer and what check found for it, as the Go library writes it in JSON: a
  * field with nothing to say is left out. */
@@ -62,6 +66,9 @@ export interface Mark {
    * why it isn't more (confidence.ts). */
   confidence?: Confidence
   doubts?: Doubt[]
+  /** The sum the answer writes out to give this number, if any (equation.ts). A derived number with
+   * an equation is worked out in the answer, and has no match. */
+  equation?: Equation
 }
 
 /** A source value as the Go library writes it in JSON. */
@@ -104,6 +111,7 @@ export interface MarkState extends Num {
   weak_because: WeakReason
   confidence: Confidence | ""
   doubts: Doubt[]
+  equation?: Equation
 }
 
 /** A match while check works on it. */
@@ -161,7 +169,10 @@ export function checkStates(answer: string, sources: Source[], options: Options 
   })
 
   // Step 7: how much each mark proves.
-  return marks.map((m) => confide(m, values))
+  marks = marks.map((m) => confide(m, values))
+
+  // Step 8: the sums the answer writes out, checked.
+  return checkEquations(answer, marks)
 }
 
 /** Marks n, and when n is still read two ways, keeps the reading that marks better. */

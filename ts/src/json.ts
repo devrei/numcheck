@@ -8,7 +8,7 @@ import type { Num } from "./extract.ts"
 import type { Value } from "./source.ts"
 
 /** A number found in a text, as the Go library writes it in JSON. */
-export type NumberJSON = Omit<Mark, "status" | "match" | "ambiguous" | "places" | "weak_because">
+export type NumberJSON = Omit<Mark, "status" | "match" | "ambiguous" | "places" | "weak_because" | "confidence" | "doubts">
 
 /** Sets o[key] to v unless v is empty: "", false, 0 or undefined. */
 function put<T extends object, K extends keyof T>(o: T, key: K, v: T[K] | "" | false | 0 | undefined): void {
@@ -61,5 +61,7 @@ export function markJSON(m: MarkState): Mark {
   put(out, "ambiguous", m.ambiguous)
   put(out, "places", m.places)
   put(out, "weak_because", m.weak_because)
+  put(out, "confidence", m.confidence)
+  if (m.doubts.length > 0) out.doubts = m.doubts
   return out
 }

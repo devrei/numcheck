@@ -25,6 +25,7 @@ import { numberJSON } from "./json.ts"
 
 export { check } from "./check.ts"
 export type { Mark, Match, Options, Status, ValueJSON } from "./check.ts"
+export type { Confidence, Doubt } from "./confidence.ts"
 export type { Conversion } from "./convert.ts"
 export type { DateOrder } from "./dates.ts"
 export type { Decimal } from "./decimal.ts"

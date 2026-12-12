@@ -113,3 +113,22 @@ test("all-number dates and era years, settled day or month first", () => {
   assert.equal(check("Due 07/01/2015.", us, { dateOrder: "day" })[0].status, "not_found")
   assert.equal(explain(check("Due 07/01/2015.", us)[0]), "07/01/2015 found (read as 2015-07-01; s: due)")
 })
+
+test("confidence and doubts", () => {
+  const src = [{ name: "s", data: {
+    total_gbp: 42.5, share_of_uses: 0.41, items: 12, rate: 0.32, kwh: 3, runs: 3,
+    change_pct: -5, order_id: 1043, due: "2015-01-07", count_a: 250, count_b: 250, x: 0.5,
+  } }]
+  for (const [answer, want] of Object.entries({
+    "It cost £42.50.": "high", "41% of uses.": "high",
+    "32% of the time.": "medium: converted though the source gives no unit, few digits shown",
+    "12 items.": "medium: few digits shown", "Half: 0.5.": "low: very few digits shown",
+    "Use fell 5%.": "medium: sign left off", "Order 1043.": "medium: a bare number matched an identifier",
+    "Order #1043.": "high", "Due 7 January.": "medium: no year given", "It ran 3 times.": "low: a single digit",
+    "250 of them.": "medium: given by more than one value", "About £60.": "",
+  })) {
+    const [m] = check(answer, src)
+    const got = m.confidence ? m.confidence + (m.doubts ? ": " + m.doubts.join(", ") : "") : ""
+    assert.equal(got, want, answer)
+  }
+})

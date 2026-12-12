@@ -1,5 +1,7 @@
 // The result types, and check: the pipeline that runs the steps in index.ts in order. Port of check.go.
 
+import type { Confidence, Doubt } from "./confidence.ts"
+import { confide } from "./confidence.ts"
 import type { Conversion } from "./convert.ts"
 import type { Decimal, Reading } from "./decimal.ts"
 import { reading, readingNow, settle } from "./decimal.ts"
@@ -55,6 +57,10 @@ export interface Mark {
   /** For a bare number found (found or weak): how many source values give it, and why it is weak. */
   places?: number
   weak_because?: WeakReason
+  /** For a number that traces to the tool result (found, weak, derived): how much that proves, and
+   * why it isn't more (confidence.ts). */
+  confidence?: Confidence
+  doubts?: Doubt[]
 }
 
 /** A source value as the Go library writes it in JSON. */
@@ -91,6 +97,8 @@ export interface MarkState extends Num {
   ambiguous: boolean
   places: number
   weak_because: WeakReason
+  confidence: Confidence | ""
+  doubts: Doubt[]
 }
 
 /** A match while check works on it. */
@@ -134,7 +142,10 @@ export function checkStates(answer: string, sources: Source[], options: Options 
   // Step 6: numbers not found may be worked out from two values. Values the answer quotes
   // elsewhere are preferred, so collect those first (weak numbers don't count as quotes).
   const quoted = quotedValues(marks)
-  return marks.map((m) => (m.status === "not_found" ? deriveMark(m, values, quoted) : m))
+  marks = marks.map((m) => (m.status === "not_found" ? deriveMark(m, values, quoted) : m))
+
+  // Step 7: how much each mark proves.
+  return marks.map((m) => confide(m, values))
 }
 
 /** Marks n, and when n is still read two ways, keeps the reading that marks better. */
@@ -155,7 +166,7 @@ function deriveMark(m: MarkState, values: Value[], quoted: Set<string>): MarkSta
   if (m.other) tries.push(reading(m, m.other))
   for (const n of tries) {
     const d = derive(n, values, quoted)
-    if (d) return { ...n, status: "derived", match: d, ambiguous: m.ambiguous, places: 0, weak_because: "" }
+    if (d) return { ...n, status: "derived", match: d, ambiguous: m.ambiguous, places: 0, weak_because: "", confidence: "", doubts: [] }
   }
   return m
 }

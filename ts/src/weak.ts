@@ -34,7 +34,7 @@ function weakReason(m: MarkState, places: number): WeakReason {
 }
 
 /** How many different source values give n (status found in compare). */
-function places(n: Num, values: Value[]): number {
+export function places(n: Num, values: Value[]): number {
   return values.filter((v) => signedCandidates(n, v).some((c) => compare(n, c.as)[0] === "found")).length
 }
 

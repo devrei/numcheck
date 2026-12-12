@@ -44,7 +44,7 @@ type Gap = number
 
 /** A mark for n with nothing found yet. */
 export function unmarked(n: Num): MarkState {
-  return { ...n, status: "not_found", match: undefined, ambiguous: false, places: 0, weak_because: "" }
+  return { ...n, status: "not_found", match: undefined, ambiguous: false, places: 0, weak_because: "", confidence: "", doubts: [] }
 }
 
 /** Compares n with every value and returns the best match found. */

@@ -55,7 +55,7 @@ export interface Mark {
   /** The reading not used, for a number like "1,234". */
   other?: { value: number; decimals: number; decimal_comma?: boolean; iso?: string }
   status: Status
-  /** Missing only when no source value could be compared at all. */
+  /** Missing when no source value could be compared at all, or the number is miscalculated. */
   match?: Match
   /** The number could be read two ways ("1,234") and nothing in the answer said which. */
   ambiguous?: boolean

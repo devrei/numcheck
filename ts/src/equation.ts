@@ -239,7 +239,7 @@ export function checkEquations(text: string, marks: MarkState[]): MarkState[] {
     const counts = countOperands(f.tokens, marks)
     const reset = { places: 0, weak_because: "" as const, confidence: "" as const, doubts: [], equation: eq }
     if (!eq.holds) {
-      marks[f.result] = { ...res, ...reset, status: "miscalculated" }
+      marks[f.result] = { ...res, ...reset, status: "miscalculated", match: undefined }
     } else if (res.status === "found") {
       marks[f.result] = { ...res, equation: eq }
     } else if (traces(marks, eq.operands, counts)) {

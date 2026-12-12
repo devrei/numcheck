@@ -20,7 +20,7 @@ const (
 type Mark struct {
 	Number
 	Status Status `json:"status"`
-	Match  *Match `json:"match,omitempty"` // nil only when no source value could be compared at all
+	Match  *Match `json:"match,omitempty"` // nil when no source value could be compared at all, or the number is Miscalculated
 	// Ambiguous: the number could be read two ways ("1,234", 07/01/2015) and nothing in the answer said which.
 	// Number holds the reading used, Other the one not used.
 	Ambiguous bool `json:"ambiguous,omitempty"`

@@ -315,7 +315,7 @@ func checkEquations(text string, marks []Mark) []Mark {
 		counts := countOperands(f.tokens, marks)
 		switch {
 		case !eq.Holds:
-			*res = Mark{Number: res.Number, Status: Miscalculated, Match: res.Match, Ambiguous: res.Ambiguous, Equation: &eq}
+			*res = Mark{Number: res.Number, Status: Miscalculated, Ambiguous: res.Ambiguous, Equation: &eq}
 		case res.Status == Found:
 			res.Equation = &eq
 		case traces(marks, eq.Operands, counts):

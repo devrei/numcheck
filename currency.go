@@ -23,7 +23,7 @@ var currencyCodes = map[string]string{
 	"PKR": "₨", "BDT": "৳", "KZT": "₸", "PLN": "zł", "CZK": "Kč", "HUF": "Ft", "RON": "lei", "BGN": "лв",
 	"IDR": "Rp", "MYR": "RM", "CHF": "CHF", "AUD": "A$", "CAD": "C$", "HKD": "HK$", "SGD": "S$",
 	"NZD": "NZ$", "MXN": "MX$", "TWD": "NT$", "SEK": "kr", "NOK": "kr", "DKK": "kr",
-	"SAR": "SAR", "AED": "AED", "EGP": "EGP", "ZAR": "ZAR",
+	"SAR": "SAR", "AED": "AED", "EGP": "EGP", "ZAR": "ZAR", "KES": "KSh", "GEL": "₾", "AZN": "₼",
 }
 
 // currencySymbols are written before or after a number.
@@ -32,7 +32,7 @@ var currencySymbols = map[string]string{
 	"₫": "₫", "฿": "฿", "₪": "₪", "₦": "₦", "₨": "₨", "৳": "৳", "₸": "₸", "₾": "₾", "₼": "₼", "₡": "₡",
 	"₲": "₲", "₵": "₵", "₭": "₭", "₮": "₮",
 	"R$": "R$", "US$": "$", "A$": "A$", "C$": "C$", "HK$": "HK$", "S$": "S$", "NZ$": "NZ$", "NT$": "NT$",
-	"Rp": "Rp", "RM": "RM",
+	"Rp": "Rp", "RM": "RM", "KSh": "KSh",
 }
 
 // currencyWordsAfter are written only after a number.

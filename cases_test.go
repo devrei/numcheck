@@ -38,7 +38,8 @@ func TestCases(t *testing.T) {
 				t.Fatalf("got %d numbers, want %d:\n%s", len(marks), len(c.Expect), strings.Join(got, "\n"))
 			}
 			for i, e := range c.Expect {
-				if strings.TrimSpace(marks[i].Text) != e.Text || marks[i].Status != e.Status {
+				// A case may give only the status, when the text is plain from the answer.
+				if (e.Text != "" && strings.TrimSpace(marks[i].Text) != e.Text) || marks[i].Status != e.Status {
 					t.Errorf("#%d: got %s; want %q %s", i, got[i], e.Text, e.Status)
 				}
 			}

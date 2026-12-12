@@ -713,6 +713,974 @@
      "status": "found"
     }
    ]
+  },
+  {
+   "name": "language: English",
+   "answer": "About 41% of uses start in the evening; it costs £120 a year.",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "share_of_uses_in_evening": 0.41,
+      "cost_a_year_gbp": 120
+     }
+    }
+   ],
+   "expect": [
+    {
+     "status": "found"
+    },
+    {
+     "status": "found"
+    }
+   ]
+  },
+  {
+   "name": "language: German",
+   "answer": "Etwa 41 % der Gänge starten abends; das kostet 120 € im Jahr.",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "share_of_uses_in_evening": 0.41,
+      "cost_a_year_eur": 120
+     }
+    }
+   ],
+   "expect": [
+    {
+     "status": "found"
+    },
+    {
+     "status": "found"
+    }
+   ]
+  },
+  {
+   "name": "language: French",
+   "answer": "Environ 41 % des cycles démarrent le soir ; cela coûte 120 € par an.",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "share_of_uses_in_evening": 0.41,
+      "cost_a_year_eur": 120
+     }
+    }
+   ],
+   "expect": [
+    {
+     "status": "found"
+    },
+    {
+     "status": "found"
+    }
+   ]
+  },
+  {
+   "name": "language: Spanish",
+   "answer": "Alrededor del 41 % de los usos empieza por la tarde; cuesta 120 € al año.",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "share_of_uses_in_evening": 0.41,
+      "cost_a_year_eur": 120
+     }
+    }
+   ],
+   "expect": [
+    {
+     "status": "found"
+    },
+    {
+     "status": "found"
+    }
+   ]
+  },
+  {
+   "name": "language: Portuguese",
+   "answer": "Cerca de 41% dos usos começam à noite; custa R$ 120 por ano.",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "share_of_uses_in_evening": 0.41,
+      "cost_a_year_brl": 120
+     }
+    }
+   ],
+   "expect": [
+    {
+     "status": "found"
+    },
+    {
+     "status": "found"
+    }
+   ]
+  },
+  {
+   "name": "language: Italian",
+   "answer": "Circa il 41% degli utilizzi inizia la sera; costa 120 € all'anno.",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "share_of_uses_in_evening": 0.41,
+      "cost_a_year_eur": 120
+     }
+    }
+   ],
+   "expect": [
+    {
+     "status": "found"
+    },
+    {
+     "status": "found"
+    }
+   ]
+  },
+  {
+   "name": "language: Dutch",
+   "answer": "Ongeveer 41% van de beurten start 's avonds; dat kost € 120 per jaar.",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "share_of_uses_in_evening": 0.41,
+      "cost_a_year_eur": 120
+     }
+    }
+   ],
+   "expect": [
+    {
+     "status": "found"
+    },
+    {
+     "status": "found"
+    }
+   ]
+  },
+  {
+   "name": "language: Swedish",
+   "answer": "Ungefär 41 % av körningarna startar på kvällen; det kostar 120 kr om året.",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "share_of_uses_in_evening": 0.41,
+      "cost_a_year_sek": 120
+     }
+    }
+   ],
+   "expect": [
+    {
+     "status": "found"
+    },
+    {
+     "status": "found"
+    }
+   ]
+  },
+  {
+   "name": "language: Norwegian",
+   "answer": "Omtrent 41 % av vaskene starter om kvelden; det koster 120 kr i året.",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "share_of_uses_in_evening": 0.41,
+      "cost_a_year_nok": 120
+     }
+    }
+   ],
+   "expect": [
+    {
+     "status": "found"
+    },
+    {
+     "status": "found"
+    }
+   ]
+  },
+  {
+   "name": "language: Danish",
+   "answer": "Omkring 41 % af vaskene starter om aftenen; det koster 120 kr. om året.",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "share_of_uses_in_evening": 0.41,
+      "cost_a_year_dkk": 120
+     }
+    }
+   ],
+   "expect": [
+    {
+     "status": "found"
+    },
+    {
+     "status": "found"
+    }
+   ]
+  },
+  {
+   "name": "language: Finnish",
+   "answer": "Noin 41 % käytöistä alkaa illalla; se maksaa 120 € vuodessa.",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "share_of_uses_in_evening": 0.41,
+      "cost_a_year_eur": 120
+     }
+    }
+   ],
+   "expect": [
+    {
+     "status": "found"
+    },
+    {
+     "status": "found"
+    }
+   ]
+  },
+  {
+   "name": "language: Polish",
+   "answer": "Około 41% cykli zaczyna się wieczorem; kosztuje to 120 zł rocznie.",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "share_of_uses_in_evening": 0.41,
+      "cost_a_year_pln": 120
+     }
+    }
+   ],
+   "expect": [
+    {
+     "status": "found"
+    },
+    {
+     "status": "found"
+    }
+   ]
+  },
+  {
+   "name": "language: Czech",
+   "answer": "Asi 41 % cyklů začíná večer; stojí to 120 Kč ročně.",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "share_of_uses_in_evening": 0.41,
+      "cost_a_year_czk": 120
+     }
+    }
+   ],
+   "expect": [
+    {
+     "status": "found"
+    },
+    {
+     "status": "found"
+    }
+   ]
+  },
+  {
+   "name": "language: Slovak",
+   "answer": "Približne 41 % cyklov sa začína večer; stojí to 120 € ročne.",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "share_of_uses_in_evening": 0.41,
+      "cost_a_year_eur": 120
+     }
+    }
+   ],
+   "expect": [
+    {
+     "status": "found"
+    },
+    {
+     "status": "found"
+    }
+   ]
+  },
+  {
+   "name": "language: Hungarian",
+   "answer": "A használatok körülbelül 41%-a este indul; évente 120 Ft-ba kerül.",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "share_of_uses_in_evening": 0.41,
+      "cost_a_year_huf": 120
+     }
+    }
+   ],
+   "expect": [
+    {
+     "status": "found"
+    },
+    {
+     "status": "found"
+    }
+   ]
+  },
+  {
+   "name": "language: Romanian",
+   "answer": "Aproximativ 41% dintre cicluri încep seara; costă 120 lei pe an.",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "share_of_uses_in_evening": 0.41,
+      "cost_a_year_ron": 120
+     }
+    }
+   ],
+   "expect": [
+    {
+     "status": "found"
+    },
+    {
+     "status": "found"
+    }
+   ]
+  },
+  {
+   "name": "language: Bulgarian",
+   "answer": "Около 41% от циклите започват вечер; струва 120 лв. на година.",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "share_of_uses_in_evening": 0.41,
+      "cost_a_year_bgn": 120
+     }
+    }
+   ],
+   "expect": [
+    {
+     "status": "found"
+    },
+    {
+     "status": "found"
+    }
+   ]
+  },
+  {
+   "name": "language: Russian",
+   "answer": "Около 41 % циклов начинается вечером; это стоит 1 200 ₽ в год.",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "share_of_uses_in_evening": 0.41,
+      "cost_a_year_rub": 1200
+     }
+    }
+   ],
+   "expect": [
+    {
+     "status": "found"
+    },
+    {
+     "status": "found"
+    }
+   ]
+  },
+  {
+   "name": "language: Ukrainian",
+   "answer": "Близько 41 % циклів починається ввечері; це коштує 120 грн на рік.",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "share_of_uses_in_evening": 0.41,
+      "cost_a_year_uah": 120
+     }
+    }
+   ],
+   "expect": [
+    {
+     "status": "found"
+    },
+    {
+     "status": "found"
+    }
+   ]
+  },
+  {
+   "name": "language: Serbian",
+   "answer": "Око 41% циклуса почиње увече; то кошта 120 € годишње.",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "share_of_uses_in_evening": 0.41,
+      "cost_a_year_eur": 120
+     }
+    }
+   ],
+   "expect": [
+    {
+     "status": "found"
+    },
+    {
+     "status": "found"
+    }
+   ]
+  },
+  {
+   "name": "language: Croatian",
+   "answer": "Oko 41 % ciklusa počinje navečer; to košta 120 € godišnje.",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "share_of_uses_in_evening": 0.41,
+      "cost_a_year_eur": 120
+     }
+    }
+   ],
+   "expect": [
+    {
+     "status": "found"
+    },
+    {
+     "status": "found"
+    }
+   ]
+  },
+  {
+   "name": "language: Greek",
+   "answer": "Περίπου 41% των κύκλων ξεκινά το βράδυ· κοστίζει 120 € τον χρόνο.",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "share_of_uses_in_evening": 0.41,
+      "cost_a_year_eur": 120
+     }
+    }
+   ],
+   "expect": [
+    {
+     "status": "found"
+    },
+    {
+     "status": "found"
+    }
+   ]
+  },
+  {
+   "name": "language: Turkish",
+   "answer": "Kullanımların yaklaşık %41'i akşam başlar; yılda 120 ₺ tutar.",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "share_of_uses_in_evening": 0.41,
+      "cost_a_year_try_lira": 120
+     }
+    }
+   ],
+   "expect": [
+    {
+     "status": "found"
+    },
+    {
+     "status": "found"
+    }
+   ]
+  },
+  {
+   "name": "language: Arabic",
+   "answer": "حوالي ٤١٪ من الدورات تبدأ مساءً؛ وتكلف ١٢٠ ريال سنويًا.",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "share_of_uses_in_evening": 0.41,
+      "cost_a_year_sar": 120
+     }
+    }
+   ],
+   "expect": [
+    {
+     "status": "found"
+    },
+    {
+     "status": "found"
+    }
+   ]
+  },
+  {
+   "name": "language: Persian",
+   "answer": "حدود ۴۱٪ از دفعات عصر شروع می‌شود؛ سالانه ۱۲۰ دلار هزینه دارد.",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "share_of_uses_in_evening": 0.41,
+      "cost_a_year_usd": 120
+     }
+    }
+   ],
+   "expect": [
+    {
+     "status": "found"
+    },
+    {
+     "status": "found"
+    }
+   ]
+  },
+  {
+   "name": "language: Hebrew",
+   "answer": "כ-41% מההפעלות מתחילות בערב; זה עולה 120 ₪ בשנה.",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "share_of_uses_in_evening": 0.41,
+      "cost_a_year_ils": 120
+     }
+    }
+   ],
+   "expect": [
+    {
+     "status": "found"
+    },
+    {
+     "status": "found"
+    }
+   ]
+  },
+  {
+   "name": "language: Hindi",
+   "answer": "लगभग 41% उपयोग शाम को शुरू होते हैं; इसकी लागत ₹120 प्रति वर्ष है।",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "share_of_uses_in_evening": 0.41,
+      "cost_a_year_inr": 120
+     }
+    }
+   ],
+   "expect": [
+    {
+     "status": "found"
+    },
+    {
+     "status": "found"
+    }
+   ]
+  },
+  {
+   "name": "language: Marathi",
+   "answer": "सुमारे ४१% वापर संध्याकाळी सुरू होतो; वर्षाला ₹१२० खर्च येतो.",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "share_of_uses_in_evening": 0.41,
+      "cost_a_year_inr": 120
+     }
+    }
+   ],
+   "expect": [
+    {
+     "status": "found"
+    },
+    {
+     "status": "found"
+    }
+   ]
+  },
+  {
+   "name": "language: Bengali",
+   "answer": "প্রায় ৪১% ব্যবহার সন্ধ্যায় শুরু হয়; বছরে খরচ ৳১২০।",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "share_of_uses_in_evening": 0.41,
+      "cost_a_year_bdt": 120
+     }
+    }
+   ],
+   "expect": [
+    {
+     "status": "found"
+    },
+    {
+     "status": "found"
+    }
+   ]
+  },
+  {
+   "name": "language: Urdu",
+   "answer": "تقریباً ۴۱٪ استعمال شام کو شروع ہوتا ہے؛ سالانہ لاگت ₨۱۲۰ ہے۔",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "share_of_uses_in_evening": 0.41,
+      "cost_a_year_pkr": 120
+     }
+    }
+   ],
+   "expect": [
+    {
+     "status": "found"
+    },
+    {
+     "status": "found"
+    }
+   ]
+  },
+  {
+   "name": "language: Tamil",
+   "answer": "சுமார் 41% பயன்பாடுகள் மாலையில் தொடங்குகின்றன; ஆண்டுக்கு ₹120 செலவாகும்.",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "share_of_uses_in_evening": 0.41,
+      "cost_a_year_inr": 120
+     }
+    }
+   ],
+   "expect": [
+    {
+     "status": "found"
+    },
+    {
+     "status": "found"
+    }
+   ]
+  },
+  {
+   "name": "language: Telugu",
+   "answer": "సుమారు 41% వినియోగాలు సాయంత్రం మొదలవుతాయి; సంవత్సరానికి ₹120 ఖర్చవుతుంది.",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "share_of_uses_in_evening": 0.41,
+      "cost_a_year_inr": 120
+     }
+    }
+   ],
+   "expect": [
+    {
+     "status": "found"
+    },
+    {
+     "status": "found"
+    }
+   ]
+  },
+  {
+   "name": "language: Thai",
+   "answer": "ประมาณ 41% ของการใช้งานเริ่มตอนเย็น ค่าใช้จ่ายปีละ 120 บาท",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "share_of_uses_in_evening": 0.41,
+      "cost_a_year_thb": 120
+     }
+    }
+   ],
+   "expect": [
+    {
+     "status": "found"
+    },
+    {
+     "status": "found"
+    }
+   ]
+  },
+  {
+   "name": "language: Vietnamese",
+   "answer": "Khoảng 41% lần dùng bắt đầu vào buổi tối; chi phí 120.000 đ mỗi năm.",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "share_of_uses_in_evening": 0.41,
+      "cost_a_year_vnd": 120000
+     }
+    }
+   ],
+   "expect": [
+    {
+     "status": "found"
+    },
+    {
+     "status": "found"
+    }
+   ]
+  },
+  {
+   "name": "language: Indonesian",
+   "answer": "Sekitar 41% pemakaian dimulai sore hari; biayanya Rp120.000 per tahun.",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "share_of_uses_in_evening": 0.41,
+      "cost_a_year_idr": 120000
+     }
+    }
+   ],
+   "expect": [
+    {
+     "status": "found"
+    },
+    {
+     "status": "found"
+    }
+   ]
+  },
+  {
+   "name": "language: Malay",
+   "answer": "Kira-kira 41% penggunaan bermula pada waktu petang; kosnya RM120 setahun.",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "share_of_uses_in_evening": 0.41,
+      "cost_a_year_myr": 120
+     }
+    }
+   ],
+   "expect": [
+    {
+     "status": "found"
+    },
+    {
+     "status": "found"
+    }
+   ]
+  },
+  {
+   "name": "language: Filipino",
+   "answer": "Mga 41% ng paggamit ay nagsisimula sa gabi; ₱120 ang gastos bawat taon.",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "share_of_uses_in_evening": 0.41,
+      "cost_a_year_php": 120
+     }
+    }
+   ],
+   "expect": [
+    {
+     "status": "found"
+    },
+    {
+     "status": "found"
+    }
+   ]
+  },
+  {
+   "name": "language: Swahili",
+   "answer": "Takriban 41% ya matumizi huanza jioni; gharama ni KSh 120 kwa mwaka.",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "share_of_uses_in_evening": 0.41,
+      "cost_a_year_kes": 120
+     }
+    }
+   ],
+   "expect": [
+    {
+     "status": "found"
+    },
+    {
+     "status": "found"
+    }
+   ]
+  },
+  {
+   "name": "language: Chinese (Simplified)",
+   "answer": "约41%的使用在晚上开始；每年花费120元。",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "share_of_uses_in_evening": 0.41,
+      "cost_a_year_cny": 120
+     }
+    }
+   ],
+   "expect": [
+    {
+     "status": "found"
+    },
+    {
+     "status": "found"
+    }
+   ]
+  },
+  {
+   "name": "language: Chinese (Traditional)",
+   "answer": "約41%的使用在晚上開始；每年花費NT$120。",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "share_of_uses_in_evening": 0.41,
+      "cost_a_year_twd": 120
+     }
+    }
+   ],
+   "expect": [
+    {
+     "status": "found"
+    },
+    {
+     "status": "found"
+    }
+   ]
+  },
+  {
+   "name": "language: Japanese",
+   "answer": "使用の約４１％が夕方に始まり、年間１２０円かかります。",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "share_of_uses_in_evening": 0.41,
+      "cost_a_year_jpy": 120
+     }
+    }
+   ],
+   "expect": [
+    {
+     "status": "found"
+    },
+    {
+     "status": "found"
+    }
+   ]
+  },
+  {
+   "name": "language: Korean",
+   "answer": "사용의 약 41%가 저녁에 시작되며, 연간 12만 원이 듭니다.",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "share_of_uses_in_evening": 0.41,
+      "cost_a_year_krw": 120000
+     }
+    }
+   ],
+   "expect": [
+    {
+     "status": "found"
+    },
+    {
+     "status": "found"
+    }
+   ]
+  },
+  {
+   "name": "language: Kazakh",
+   "answer": "Шамамен 41% кешке басталады; жылына 120 ₸ тұрады.",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "share_of_uses_in_evening": 0.41,
+      "cost_a_year_kzt": 120
+     }
+    }
+   ],
+   "expect": [
+    {
+     "status": "found"
+    },
+    {
+     "status": "found"
+    }
+   ]
+  },
+  {
+   "name": "language: Georgian",
+   "answer": "დაახლოებით 41% საღამოს იწყება; წელიწადში 120 ₾ ჯდება.",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "share_of_uses_in_evening": 0.41,
+      "cost_a_year_gel": 120
+     }
+    }
+   ],
+   "expect": [
+    {
+     "status": "found"
+    },
+    {
+     "status": "found"
+    }
+   ]
+  },
+  {
+   "name": "language: German, a wrong share",
+   "note": "The language cases above must also catch a wrong figure: 45 % where the tool said 0.41.",
+   "answer": "Genau 45 % der Gänge starten abends; das kostet 120 € im Jahr.",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "share_of_uses_in_evening": 0.41,
+      "cost_a_year_eur": 120
+     }
+    }
+   ],
+   "expect": [
+    {
+     "status": "not_found"
+    },
+    {
+     "status": "found"
+    }
+   ]
+  },
+  {
+   "name": "language: Japanese, a wrong cost",
+   "note": "１３０円 where the tool said 120 yen.",
+   "answer": "使用の約４１％が夕方に始まり、年間１３０円かかります。",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "share_of_uses_in_evening": 0.41,
+      "cost_a_year_jpy": 120
+     }
+    }
+   ],
+   "expect": [
+    {
+     "status": "found"
+    },
+    {
+     "status": "not_found"
+    }
+   ]
   }
  ]
 }

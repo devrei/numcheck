@@ -22,19 +22,22 @@ type Value struct {
 	Path   string  `json:"path"` // where it sits in the JSON: "shares.before", "days[3]"; empty for text
 	Value  float64 `json:"value"`
 	Kind   Kind    `json:"kind"`           // from the key name for JSON numbers (see hint); as written for numbers in text
+	Role   Role    `json:"role,omitempty"` // identifier under an id key or for a code; either for a bare number in a JSON string
 	Unit   string  `json:"unit,omitempty"` // "p", "£", "kWh", ...; empty when nothing says
 	Text   string  `json:"text,omitempty"` // as written, for numbers in text and for dates
 }
 
 // Values lists the numbers in a source, in document order (object keys sorted).
-// Numbers inside JSON strings ("33p/kWh", "2015-01-07") count too.
+// Numbers inside JSON strings ("33p/kWh", "2015-01-07") count too. Values under an id key
+// ("order_id", "sku", "phone") are identifiers, and so are codes like "A-1043" anywhere. A bare
+// whole number inside a JSON string ("Room 101") may name or count, so its Role is Either.
 func (s Source) Values() []Value {
 	var out []Value
 	if s.Text != "" {
 		out = s.fromText(out, "", s.Text)
 	}
 	if s.Data != nil {
-		out = s.walk(out, "", hint{}, s.Data)
+		out = s.walk(out, "", hint{}, Quantity, s.Data)
 	}
 	return out
 }
@@ -44,6 +47,50 @@ func (s Source) Values() []Value {
 type hint struct {
 	kind Kind
 	unit string
+}
+
+// idKeyWords end a key whose values name things: "order_id", "booking_ref", "postcode", "sku". Only
+// the key's last word counts, so "invoice" makes "invoice" an id key but not "invoice_total".
+var idKeyWords = map[string]bool{
+	"id": true, "ids": true, "uid": true, "uuid": true, "guid": true, "code": true, "codes": true,
+	"sku": true, "skus": true, "ref": true, "reference": true, "serial": true, "pin": true,
+	"zip": true, "zipcode": true, "postcode": true,
+	"phone": true, "tel": true, "telephone": true, "fax": true, "msisdn": true,
+	"iban": true, "isbn": true, "ean": true, "upc": true, "gtin": true,
+	"account": true, "ticket": true, "invoice": true, "tracking": true, "booking": true,
+}
+
+// numberWords end a key whose values name things when another word comes first: "phone_number",
+// "order_no", "room_nr". A key that is only "number" says nothing.
+var numberWords = map[string]bool{"number": true, "no": true, "nr": true, "num": true}
+
+// isIDKey reports whether a key's values name things. Words are split at anything but a letter or
+// digit, and where a lower-case letter meets a capital: "orderId" is "order", "id".
+func isIDKey(key string) bool {
+	var words []string
+	start := 0
+	for i, r := range key {
+		lower := r >= 'a' && r <= 'z'
+		alnum := lower || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9'
+		switch {
+		case !alnum:
+			if i > start {
+				words = append(words, key[start:i])
+			}
+			start = i + len(string(r))
+		case r >= 'A' && r <= 'Z' && i > start && key[i-1] >= 'a' && key[i-1] <= 'z':
+			words = append(words, key[start:i])
+			start = i
+		}
+	}
+	if start < len(key) {
+		words = append(words, key[start:])
+	}
+	if len(words) == 0 {
+		return false
+	}
+	last := strings.ToLower(words[len(words)-1])
+	return idKeyWords[last] || numberWords[last] && len(words) > 1
 }
 
 var keyHints = map[string]hint{
@@ -77,7 +124,9 @@ func keyHint(key string, parent hint) hint {
 	return parent
 }
 
-func (s Source) walk(out []Value, path string, h hint, v any) []Value {
+// walk lists the values in v, which sits at path under the hint h. role is Identifier under an id
+// key; the key covers its own values (and lists of them), not the objects below it.
+func (s Source) walk(out []Value, path string, h hint, role Role, v any) []Value {
 	switch v := v.(type) {
 	case map[string]any:
 		keys := make([]string, 0, len(v))
@@ -90,27 +139,38 @@ func (s Source) walk(out []Value, path string, h hint, v any) []Value {
 			if path != "" {
 				p = path + "." + k
 			}
-			out = s.walk(out, p, keyHint(k, h), v[k])
+			childRole := Quantity
+			if isIDKey(k) {
+				childRole = Identifier
+			}
+			out = s.walk(out, p, keyHint(k, h), childRole, v[k])
 		}
 	case []any:
 		for i, e := range v {
-			out = s.walk(out, path+"["+strconv.Itoa(i)+"]", h, e)
+			out = s.walk(out, path+"["+strconv.Itoa(i)+"]", h, role, e)
 		}
 	case float64:
-		out = append(out, s.number(path, h, v))
+		out = append(out, s.number(path, h, role, v))
 	case json.Number:
 		if f, err := v.Float64(); err == nil {
-			out = append(out, s.number(path, h, f))
+			out = append(out, s.number(path, h, role, f))
 		}
 	case int:
-		out = append(out, s.number(path, h, float64(v)))
+		out = append(out, s.number(path, h, role, float64(v)))
 	case string:
-		out = s.fromText(out, path, v)
+		if role == Identifier {
+			out = s.code(out, path, v)
+		} else {
+			out = s.fromText(out, path, v)
+		}
 	}
 	return out
 }
 
-func (s Source) number(path string, h hint, v float64) Value {
+func (s Source) number(path string, h hint, role Role, v float64) Value {
+	if role == Identifier {
+		return Value{Source: s.Name, Path: path, Value: v, Kind: Plain, Role: Identifier, Text: strconv.FormatFloat(v, 'f', -1, 64)}
+	}
 	kind := h.kind
 	if kind == "" {
 		kind = Plain
@@ -118,11 +178,31 @@ func (s Source) number(path string, h hint, v float64) Value {
 	return Value{Source: s.Name, Path: path, Value: v, Kind: kind, Unit: h.unit}
 }
 
+// code is a string under an id key: one identifier, the whole string ("A-1043", "+44 20 7946 0958").
+// A string without digits holds no number, so it gives nothing.
+func (s Source) code(out []Value, path, text string) []Value {
+	text = strings.TrimSpace(text)
+	if digitCount(normalize(text).text) == 0 {
+		return out
+	}
+	return append(out, Value{Source: s.Name, Path: path, Kind: Plain, Role: Identifier, Text: text})
+}
+
 func (s Source) fromText(out []Value, path, text string) []Value {
 	for _, n := range settle(Extract(text), DecimalAuto) { // still unsettled: read the English way
-		out = append(out, Value{Source: s.Name, Path: path, Value: n.Value, Kind: n.Kind, Unit: n.Unit, Text: strings.TrimSpace(n.Text)})
+		role := n.Role
+		if path != "" && role == Quantity && isBareWhole(n) {
+			role = Either // "Room 101": a JSON string's bare number may name or count
+		}
+		out = append(out, Value{Source: s.Name, Path: path, Value: n.Value, Kind: n.Kind, Role: role, Unit: n.Unit, Text: strings.TrimSpace(n.Text)})
 	}
 	return out
+}
+
+// isBareWhole reports whether n is a whole number with nothing written around it: no unit, sign,
+// scale word, decimals or words. Only such a number may be an identifier as well as a count.
+func isBareWhole(n Number) bool {
+	return isBare(n) && n.Decimals == 0 && n.Other == nil && !n.Signed && !n.Words && n.Scale == 0
 }
 
 // ValueKey names one value in one source, for telling values apart.

@@ -45,3 +45,48 @@ func TestValues(t *testing.T) {
 		}
 	}
 }
+
+func TestValueRoles(t *testing.T) {
+	var data any
+	json.Unmarshal([]byte(`{
+		"order_id": 1043, "sku": "SKU-20417", "phone_number": "+44 20 7946 0958", "invoice_total": 42,
+		"ids": [7, 8], "booking": {"nights": 3}, "room": "Room 101", "note": "A-1044 shipped, 2.5 kg",
+		"code": "none", "number": 5
+	}`), &data)
+	got := map[string]string{}
+	for _, v := range (Source{Name: "s", Data: data}).Values() {
+		got[v.Path+" "+v.Text] = string(v.Role)
+	}
+	want := map[string]string{
+		"order_id 1043": "identifier", "sku SKU-20417": "identifier", "phone_number +44 20 7946 0958": "identifier",
+		"invoice_total ": "", // only a key's last word makes it an id key
+		"ids[0] 7":       "identifier", "ids[1] 8": "identifier",
+		"booking.nights ": "", // an id key covers its own values, not an object's
+		"room 101":        "either", "note A-1044": "identifier", "note 2.5": "",
+		"number ": "", // "number" alone says nothing
+	}
+	if len(got) != len(want) {
+		t.Errorf("got %d values %v, want %d", len(got), got, len(want))
+	}
+	for k, w := range want {
+		if g, ok := got[k]; !ok || g != w {
+			t.Errorf("%s: got role %q (present %v), want %q", k, g, ok, w)
+		}
+	}
+
+	if text := (Source{Name: "t", Text: "Room 101"}).Values(); len(text) != 1 || text[0].Role != Quantity {
+		t.Errorf("a text source's bare number stays a quantity: got %+v", text)
+	}
+}
+
+func TestIsIDKey(t *testing.T) {
+	for key, want := range map[string]bool{
+		"id": true, "order_id": true, "orderId": true, "OrderID": true, "booking-ref": true, "postcode": true,
+		"phone_number": true, "room_no": true, "number": false, "invoice_total": false, "idle_watts": false,
+		"price_p": false, "hours": false,
+	} {
+		if got := isIDKey(key); got != want {
+			t.Errorf("isIDKey(%q) = %v, want %v", key, got, want)
+		}
+	}
+}

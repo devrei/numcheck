@@ -77,10 +77,10 @@ var unitScales = map[[2]string]struct {
 }
 
 // candidates lists the ways v may appear as the answer's number n. None means they can't be
-// compared: a date, or a value whose known unit doesn't fit (pence for a percentage).
+// compared: a date, an identifier, or a value whose known unit doesn't fit (pence for a percentage).
 func candidates(n Number, v Value) []candidate {
-	if v.Kind == Date {
-		return nil // dates are compared as text, in mark
+	if v.Kind == Date || v.Role == Identifier {
+		return nil // dates and identifiers are compared as text, in mark
 	}
 	if !v.hasKnownUnit() {
 		return untypedCandidates(n, v)

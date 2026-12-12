@@ -78,11 +78,16 @@ func compare(n Number, as float64) (Status, gap) {
 		g = math.Inf(1) // nothing is near zero as a share of zero
 	}
 
-	scale := math.Pow(10, float64(n.Decimals)) // "1.43" shows hundredths
-	if n.Kind == Time {
-		scale = 60 // "16:00" shows minutes
+	// step is the smallest change the answer's digits can show: 0.01 for "1.43", 1/60 for "16:00",
+	// 1000 for "3.5만" (one decimal of ten thousand), 100000 for "1.5 million".
+	step := math.Pow(10, -float64(n.Decimals))
+	if n.Scale > 0 {
+		step *= n.Scale
 	}
-	if math.Abs(math.Round(as*scale)-n.Value*scale) < 1e-6 {
+	if n.Kind == Time {
+		step = 1.0 / 60
+	}
+	if math.Abs(math.Round(as/step)-n.Value/step) < 1e-6 {
 		return Found, gap(g)
 	}
 

@@ -36,11 +36,15 @@ type Number struct {
 
 	// DecimalComma: the number is read with a decimal comma, "1,5" or "1.234,56".
 	DecimalComma bool `json:"decimal_comma,omitempty"`
+	// Scale is the large-number word or unit written after the digits, if any: 1e6 for "1.5 million",
+	// 1e4 for "3.5만" (scale.go). Value already includes it; rounding is to the last digit times Scale.
+	Scale float64 `json:"scale,omitempty"`
 	// Other is the other way to read a number like "1,234" or "1.234", which English and German
 	// read differently. Value holds the English reading; Check decides which one the answer means.
 	Other *Reading `json:"other,omitempty"`
 
-	shows decimalMark // the decimal mark the number shows beyond doubt, if any
+	shows   decimalMark // the decimal mark the number shows beyond doubt, if any
+	cjkUnit bool        // Scale comes from a Chinese, Japanese or Korean unit, so smaller parts may follow
 }
 
 // Space that may sit between a number and its unit, including the no-break spaces models write.
@@ -50,7 +54,7 @@ const sp = `[ \x{00A0}\x{202F}]?`
 var currencies = map[string]string{
 	"£": "£", "$": "$", "€": "€", "₱": "₱", "₩": "₩", "¥": "¥", "₹": "₹", "R$": "R$",
 	"GBP": "£", "USD": "$", "EUR": "€", "PHP": "₱", "KRW": "₩", "JPY": "¥", "CNY": "CN¥", "INR": "₹", "BRL": "R$",
-	"원": "₩",
+	"원": "₩", "円": "¥", "元": "CN¥",
 }
 
 const (
@@ -75,7 +79,8 @@ var (
 		`(?:(?P<cur>` + symbols + `|` + codes + ` ?)|(?P<pct>%))?` + // currency or percent before
 			`(?P<num>` + digits + `)` +
 			`(?::(?P<min>\d{2}))?` + // minutes, for "16:00"
-			`(?:` + sp + `(?P<unit>%|percent\b|a\.m\.|p\.m\.|am\b|pm\b|kWh\b|Wh\b|kW\b|W\b|pence\b|p\b|` + symbols + `|` + codes + `\b|원))?`)
+			`(?:` + sp + `(?P<scale>` + scalePattern + `))?` + // "million", "lakh", "만" (scale.go)
+			`(?:` + sp + `(?P<unit>%|percent\b|a\.m\.|p\.m\.|am\b|pm\b|kWh\b|Wh\b|kW\b|W\b|pence\b|p\b|` + symbols + `|` + codes + `\b|원|円|元))?`)
 	// A range dash between two numbers: "4-7 p.m.", "4‑7" (U+2011), "4–7".
 	rangeRe  = regexp.MustCompile(`^` + sp + `[-\x{2010}\x{2011}\x{2013}\x{2014}]` + sp + `$`)
 	approxRe = regexp.MustCompile(`(?i)(?:about|around|roughly|approximately|nearly|almost|some|~|≈)\s*$`)
@@ -114,15 +119,25 @@ func extractASCII(text string) []Number {
 		out = append(out, Number{Text: text[d[0]:d[1]], Start: d[0], End: d[1], Kind: Date})
 	}
 
-	gCur, gPct, gNum, gMin, gUnit := group("cur"), group("pct"), group("num"), group("min"), group("unit")
+	gCur, gPct, gNum, gMin, gScale, gUnit := group("cur"), group("pct"), group("num"), group("min"), group("scale"), group("unit")
 	for _, m := range numRe.FindAllStringSubmatchIndex(text, -1) {
 		start, end := m[0], m[1]
 		digitsEnd := m[2*gNum+1]
 		if m[2*gMin] >= 0 {
 			digitsEnd = m[2*gMin+1]
 		}
+		if m[2*gScale] >= 0 {
+			digitsEnd = m[2*gScale+1]
+		}
 		if m[2*gUnit] >= 0 {
 			digitsEnd = end // a unit follows: check the boundary after it instead
+		}
+		if m[2*gScale] >= 0 {
+			if _, cjk := scaleOf(sub(text, m, gScale), false); cjk {
+				// A Chinese, Japanese or Korean unit ends a part, and the next part may follow at
+				// once ("1億2000万円"), so only the start is checked.
+				digitsEnd = len(text)
+			}
 		}
 		if inDate(start) || !boundary(text, start, digitsEnd) {
 			continue
@@ -148,6 +163,19 @@ func extractASCII(text string) []Number {
 		case unit != "":
 			n.Unit = unit
 		}
+		if word := sub(text, m, gScale); word != "" {
+			factor, cjk := scaleOf(word, n.Kind == Money)
+			switch {
+			case factor > 0:
+				n.Value *= factor
+				n.Scale, n.cjkUnit = factor, cjk
+				if n.Other != nil {
+					n.Other.Value *= factor
+				}
+			case n.Unit == "":
+				n.Unit = strings.TrimSpace(word) // "5 m": metres, not millions
+			}
+		}
 		if minutes != "" && n.Kind == Time {
 			mins, _ := strconv.Atoi(minutes)
 			n.Value += float64(mins) / 60
@@ -159,7 +187,7 @@ func extractASCII(text string) []Number {
 
 	sortByStart(out)
 	shareRanges(text, out)
-	return out
+	return mergeUnitParts(text, out)
 }
 
 // shareRanges gives the first number of a range the second one's kind: in "4-7 p.m." the 4 is

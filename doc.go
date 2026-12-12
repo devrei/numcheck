@@ -8,7 +8,8 @@
 // Check runs these steps in order (see CheckWith in check.go). Each step lives in its own file.
 //
 //  1. Find the numbers in the answer (extract.go), in any script's digits: ٤١, ४१ and ４１ are 41
-//     (normalize.go). Each Number records how it is written: its
+//     (normalize.go), with large-number words and units: "1.5 million", "3 lakh", "3.5만" (scale.go).
+//     Each Number records how it is written: its
 //     Kind (plain, percent, money, time, date), unit ("kWh", "£", "p"), the decimals it shows, and
 //     whether it is hedged ("about 40%"). Numbers inside words or codes ("A4", "v1.2") are skipped.
 //

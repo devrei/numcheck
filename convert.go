@@ -71,6 +71,19 @@ func signedCandidates(n Number, v Value) []signed {
 	return out
 }
 
+// mayBePence reports whether a value with no unit may be read as pence: a whole number of 100 or
+// more. Small numbers, 5 or 50, fill policy text, and read as pence they match change by chance.
+func mayBePence(x float64) bool {
+	return x >= 100 && x == math.Trunc(x)
+}
+
+// guessedNear reports whether c only comes near through a guess: a value with no unit read as
+// pence. Close to a guessed reading says nothing ("$100" against a card ending 9812), so such a
+// candidate is used only when it matches, not even as the closest value.
+func guessedNear(st Status, c signed) bool {
+	return st == Near && c.fit == untyped && c.how == PenceAsPounds
+}
+
 // unitScales are the conversions between the energy and power units the answer may use.
 var unitScales = map[[2]string]struct {
 	factor float64
@@ -147,7 +160,7 @@ func untypedCandidates(n Number, v Value) []candidate {
 	case Money:
 		if n.Unit == "p" {
 			as = append(as, candidate{v.Value * 100, PoundsAsPence, untyped})
-		} else {
+		} else if mayBePence(v.Value) {
 			as = append(as, candidate{v.Value / 100, PenceAsPounds, untyped})
 		}
 	case Plain:

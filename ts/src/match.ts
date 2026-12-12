@@ -12,7 +12,7 @@
 
 import type { MarkState, MatchState, Status } from "./check.ts"
 import type { Conversion, Signed } from "./convert.ts"
-import { signedCandidates } from "./convert.ts"
+import { guessedNear, signedCandidates } from "./convert.ts"
 import type { Num } from "./extract.ts"
 import { digitCount, idKey, MinIDDigits } from "./identifiers.ts"
 import { normalize } from "./normalize.ts"
@@ -57,6 +57,7 @@ export function mark(n: Num, values: Value[]): MarkState {
   for (const v of values) {
     for (const c of signedCandidates(n, v)) {
       const [st, g] = compare(n, c.as)
+      if (guessedNear(st, c)) continue
       if (!best.match || better(st, c, g, best.status, bestC!, bestGap)) {
         best = { ...unmarked(n), status: st, match: { ...v, as: c.as, how: c.how, unsigned: c.unsigned, ...(c.brackets ? { brackets: true } : {}) } }
         bestC = c

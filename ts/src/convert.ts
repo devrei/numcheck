@@ -12,6 +12,7 @@
 //   - A value with no known kind or unit may become any of the usual forms. Such matches rank
 //     below matches with known units (see better in match.ts).
 
+import type { Status } from "./check.ts"
 import type { Num } from "./extract.ts"
 import type { Value } from "./source.ts"
 import { hasKnownUnit } from "./source.ts"
@@ -93,6 +94,19 @@ export function candidates(n: Num, v: Value): Candidate[] {
   return []
 }
 
+/** Whether a value with no unit may be read as pence: a whole number of 100 or more. Small numbers,
+ * 5 or 50, fill policy text, and read as pence they match change by chance. */
+function mayBePence(x: number): boolean {
+  return x >= 100 && x === Math.trunc(x)
+}
+
+/** Whether c only comes near through a guess: a value with no unit read as pence. Close to a guessed
+ * reading says nothing ("$100" against a card ending 9812), so such a candidate is used only when it
+ * matches, not even as the closest value. */
+export function guessedNear(st: Status, c: Signed): boolean {
+  return st === "near" && c.fit === untyped && c.how === "pence as pounds"
+}
+
 /** A value nothing describes may be the number as it is, or in the usual rewritings for the way
  * the answer writes its number. */
 function untypedCandidates(n: Num, v: Value): Candidate[] {
@@ -101,7 +115,7 @@ function untypedCandidates(n: Num, v: Value): Candidate[] {
     if (Math.abs(v.value) <= 1) as.push({ as: v.value * 100, how: "as a percentage", fit: untyped })
   } else if (n.kind === "money") {
     if (n.unit === "p") as.push({ as: v.value * 100, how: "pounds as pence", fit: untyped })
-    else as.push({ as: v.value / 100, how: "pence as pounds", fit: untyped })
+    else if (mayBePence(v.value)) as.push({ as: v.value / 100, how: "pence as pounds", fit: untyped })
   } else if (n.kind === "plain") {
     if (n.unit === "kWh") as.push({ as: v.value / 1000, how: "Wh as kWh", fit: untyped })
     if (n.unit === "kW") as.push({ as: v.value / 1000, how: "W as kW", fit: untyped })

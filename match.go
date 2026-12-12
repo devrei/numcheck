@@ -62,6 +62,9 @@ func mark(n Number, values []Value) Mark {
 	for _, v := range values {
 		for _, c := range signedCandidates(n, v) {
 			st, g := compare(n, c.as)
+			if guessedNear(st, c) {
+				continue
+			}
 			if best.Match == nil || better(st, c, g, best.Status, bestC, bestGap) {
 				best = Mark{Number: n, Status: st, Match: &Match{Value: v, As: c.as, How: c.how, Unsigned: c.unsigned, Brackets: c.brackets}}
 				bestC, bestGap = c, g

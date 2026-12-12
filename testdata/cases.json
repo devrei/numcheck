@@ -2334,6 +2334,41 @@
      "status": "near"
     }
    ]
+  },
+  {
+   "name": "a number with no unit read as pence only when it matches",
+   "note": "Made-up data in the shape of τ-bench results. A number with no unit may be pence, so 150 gives £1.50; but only a whole number of 100 or more, and only when it matches. $100 is not near 98.12 from the card's last four digits, and $0.05 is not 5 days read as pence.",
+   "answer": "We can add a $100 credit; the price difference is $0.05, and the rate is £1.50.",
+   "sources": [
+    {
+     "name": "get_user_details",
+     "data": {
+      "payment_method": {
+       "brand": "visa",
+       "last_four": 9812
+      },
+      "unit_rate": 150
+     }
+    },
+    {
+     "name": "policy",
+     "text": "Refunds take 5 days."
+    }
+   ],
+   "expect": [
+    {
+     "text": "$100",
+     "status": "not_found"
+    },
+    {
+     "text": "$0.05",
+     "status": "not_found"
+    },
+    {
+     "text": "£1.50",
+     "status": "found"
+    }
+   ]
   }
  ]
 }

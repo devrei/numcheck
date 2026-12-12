@@ -52,12 +52,14 @@ func Check(answer string, sources []Source) []Mark {
 }
 
 type reading struct {
-	as  float64
-	how string
+	as    float64
+	how   string
+	typed bool // the source says what the value is, and it is what the answer writes
 }
 
 func mark(n Number, values []Value) Mark {
 	best := Mark{Number: n, Status: NotFound}
+	var bestR reading
 	bestGap := math.Inf(1)
 	for _, v := range values {
 		if n.Kind == Date {
@@ -68,57 +70,97 @@ func mark(n Number, values []Value) Mark {
 		}
 		for _, r := range readings(n, v) {
 			st, gap := compare(n, r.as)
-			if rank(st) > rank(best.Status) || (st == best.Status && better(gap, r.how, bestGap, best.Match)) {
+			if best.Match == nil || better(st, r, gap, best.Status, bestR, bestGap) {
 				best = Mark{Number: n, Status: st, Match: &Match{Value: v, As: r.as, How: r.how}}
-				bestGap = gap
+				bestR, bestGap = r, gap
 			}
 		}
 	}
 	return best
 }
 
-// readings are the ways a source value may appear in the answer, given how the answer writes it.
-func readings(n Number, v Value) []reading {
-	if v.Kind == Date {
-		return nil
+// better orders readings: a better status, then a value the source says is of the answer's kind,
+// then the closer one, then one with no conversion.
+func better(st Status, r reading, gap float64, bst Status, br reading, bgap float64) bool {
+	if rank(st) != rank(bst) {
+		return rank(st) > rank(bst)
 	}
-	direct := []reading{{v.Value, ""}}
+	if r.typed != br.typed {
+		return r.typed
+	}
+	if math.Abs(gap-bgap) > 1e-12 {
+		return gap < bgap
+	}
+	return r.how == "" && br.how != ""
+}
+
+var energyScale = map[[2]string]float64{
+	{"Wh", "kWh"}: 1.0 / 1000, {"kWh", "Wh"}: 1000, {"W", "kW"}: 1.0 / 1000, {"kW", "W"}: 1000,
+}
+
+// readings are the ways a source value may appear in the answer, given how each is written.
+// A value whose source says what it is (pence, a share, watt-hours) is read only as that; a value
+// nothing describes may be read in any of the usual ways.
+func readings(n Number, v Value) []reading {
+	known := !(v.Kind == Plain && v.Unit == "")
+	direct := []reading{{v.Value, "", known}}
+	switch {
+	case v.Kind == Date:
+		return nil
+	case !known:
+		switch n.Kind {
+		case Percent:
+			if math.Abs(v.Value) <= 1 {
+				return append(direct, reading{v.Value * 100, "as a percentage", false})
+			}
+		case Money:
+			if n.Unit == "p" {
+				return append(direct, reading{v.Value * 100, "pounds as pence", false})
+			}
+			return append(direct, reading{v.Value / 100, "pence as pounds", false})
+		case Plain:
+			switch n.Unit {
+			case "kWh", "kW":
+				return append(direct, reading{v.Value / 1000, "Wh as kWh", false})
+			case "Wh", "W":
+				return append(direct, reading{v.Value * 1000, "kWh as Wh", false})
+			}
+		}
+		return direct
+	}
+
 	switch n.Kind {
 	case Percent:
 		switch v.Kind {
 		case Percent:
 			return direct
-		case Plain:
-			return []reading{{v.Value, ""}, {v.Value * 100, "as a percentage"}}
+		case Share:
+			return []reading{{v.Value * 100, "as a percentage", true}}
 		}
 	case Money:
 		switch {
-		case v.Kind == Money && v.Unit == n.Unit:
+		case v.Kind != Money:
+		case v.Unit == n.Unit:
 			return direct
-		case v.Kind == Money && v.Unit == "p" && n.Unit != "p":
-			return []reading{{v.Value / 100, "pence as pounds"}}
-		case v.Kind == Money && v.Unit != "p" && n.Unit == "p":
-			return []reading{{v.Value * 100, "pounds as pence"}}
-		case v.Kind == Plain && n.Unit == "p":
-			return []reading{{v.Value, ""}, {v.Value * 100, "pounds as pence"}}
-		case v.Kind == Plain:
-			return []reading{{v.Value, ""}, {v.Value / 100, "pence as pounds"}}
+		case v.Unit == "p":
+			return []reading{{v.Value / 100, "pence as pounds", true}}
+		case n.Unit == "p":
+			return []reading{{v.Value * 100, "pounds as pence", true}}
 		}
 	case Time:
-		if v.Kind == Time || v.Kind == Plain {
+		if v.Kind == Time {
 			return direct
 		}
 	case Plain:
-		if v.Kind == Percent || v.Kind == Money || v.Kind == Time {
+		switch {
+		case n.Unit == "" && v.Kind == Plain:
+			return []reading{{v.Value, "", false}} // a bare number says nothing about its unit
+		case n.Unit == "":
+		case v.Unit == n.Unit:
 			return direct
+		case energyScale[[2]string{v.Unit, n.Unit}] != 0:
+			return []reading{{v.Value * energyScale[[2]string{v.Unit, n.Unit}], v.Unit + " as " + n.Unit, true}}
 		}
-		switch n.Unit {
-		case "kWh", "kW":
-			return []reading{{v.Value, ""}, {v.Value / 1000, "Wh as kWh"}}
-		case "Wh", "W":
-			return []reading{{v.Value, ""}, {v.Value * 1000, "kWh as Wh"}}
-		}
-		return direct
 	}
 	return nil
 }
@@ -157,14 +199,6 @@ func rank(s Status) int {
 		return 1
 	}
 	return 0
-}
-
-// better prefers the closer reading, then one with no conversion.
-func better(gap float64, how string, bestGap float64, best *Match) bool {
-	if best == nil || gap < bestGap-1e-12 {
-		return true
-	}
-	return math.Abs(gap-bestGap) <= 1e-12 && how == "" && best.How != ""
 }
 
 // Explain says in words what was found: `42% near 41.27% (timing: shares.before, 0.4127 as a percentage)`.

@@ -17,7 +17,7 @@ func TestCheckExplain(t *testing.T) {
 		"32% found (timing: shares.in, 0.3215 as a percentage)",
 		"26% near 26.58% (timing: shares.after, 0.2658 as a percentage)",
 		"£0.47 found (timing: cost_p, 47.3 pence as pounds)",
-		"£412 not found; closest £1432 (timing: wh_per_use)",
+		"£412 not found; closest £0.47 (timing: cost_p, 47.3 pence as pounds)",
 	}
 	marks := Check(answer, sources)
 	if len(marks) != len(want) {

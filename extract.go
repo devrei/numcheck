@@ -17,8 +17,9 @@ const (
 	Plain   Kind = "plain"
 	Percent Kind = "percent"
 	Money   Kind = "money"
-	Time    Kind = "time" // an hour of the day: "16:00", "4 p.m."; Value is the hour, 0-24
-	Date    Kind = "date" // "2015-01-07"; compared as text, Value is 0
+	Time    Kind = "time"  // an hour of the day: "16:00", "4 p.m."; Value is the hour, 0-24
+	Date    Kind = "date"  // "2015-01-07"; compared as text, Value is 0
+	Share   Kind = "share" // a fraction, 0-1, that an answer may write as a percentage; only in sources
 )
 
 // Number is one number found in a text.

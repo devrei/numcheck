@@ -122,13 +122,16 @@ func digitCount(s string) int {
 }
 
 // idKey is what identifiers are compared by: the code without a number sign, in capitals, with
-// letters and digits only, so "#a-1043", "A1043" and "a_1043" are all "A1043". Digits of any script
+// ASCII letters and digits only, so "#a-1043", "A1043" and "a_1043" are all "A1043". Digits of any script
 // count (normalize.go).
 func idKey(code string) string {
 	s := idPrefixRe.ReplaceAllString(strings.TrimSpace(normalize(code).text), "")
 	var b strings.Builder
-	for _, r := range strings.ToUpper(s) {
-		if r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' {
+	for _, r := range s {
+		switch {
+		case r >= 'a' && r <= 'z':
+			b.WriteRune(r - 'a' + 'A')
+		case r >= 'A' && r <= 'Z' || r >= '0' && r <= '9':
 			b.WriteRune(r)
 		}
 	}

@@ -30,7 +30,8 @@ func TestExtract(t *testing.T) {
 		{"4 people", []want{{"4", 4, 0, Plain, "", false}}},
 		{"Итого 1 234,5 кВт·ч", []want{{"1 234,5", 1234.5, 1, Plain, "", false}}},
 		{"population 1 234 567", []want{{"1 234 567", 1234567, 0, Plain, "", false}}},
-		{"days 3 120 kWh", []want{{"3", 3, 0, Plain, "", false}, {"120 kWh", 120, 0, Plain, "kWh", false}}},
+		{"3 120 kWh", []want{{"3 120 kWh", 3120, 0, Plain, "kWh", false}}}, // a unit follows: one number
+		{"days 3 120", []want{{"3", 3, 0, Plain, "", false}, {"120", 120, 0, Plain, "", false}}},
 	}
 	for _, c := range cases {
 		got := Extract(c.in)

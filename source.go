@@ -48,18 +48,22 @@ type hint struct {
 
 var keyHints = map[string]hint{
 	"p": {Money, "p"}, "pence": {Money, "p"},
-	"gbp": {Money, "£"}, "pounds": {Money, "£"},
-	"usd": {Money, "$"}, "dollars": {Money, "$"},
-	"eur": {Money, "€"}, "euros": {Money, "€"},
-	"php": {Money, "₱"}, "pesos": {Money, "₱"},
-	"krw": {Money, "₩"}, "won": {Money, "₩"},
-	"jpy": {Money, "¥"}, "yen": {Money, "¥"},
-	"cny": {Money, "CN¥"}, "yuan": {Money, "CN¥"}, "rmb": {Money, "CN¥"},
-	"inr": {Money, "₹"}, "rupees": {Money, "₹"},
-	"brl": {Money, "R$"}, "reais": {Money, "R$"},
+	"pounds": {Money, "£"}, "euros": {Money, "€"}, "dollars": {Money, "$"}, "pesos": {Money, "₱"},
+	"won": {Money, "₩"}, "yen": {Money, "¥"}, "yuan": {Money, "CN¥"}, "rmb": {Money, "CN¥"},
+	"rupees": {Money, "₹"}, "reais": {Money, "R$"}, "lira": {Money, "₺"},
 	"pct": {Percent, ""}, "percent": {Percent, ""}, "percentage": {Percent, ""},
 	"share": {Share, ""}, "shares": {Share, ""}, "ratio": {Share, ""}, "fraction": {Share, ""}, "proportion": {Share, ""},
 	"kwh": {Plain, "kWh"}, "wh": {Plain, "Wh"}, "kw": {Plain, "kW"}, "w": {Plain, "W"}, "watts": {Plain, "W"},
+}
+
+func init() {
+	// Currency codes as key words: "price_eur", "cost_krw" (currency.go). "try" (Turkish lira) is
+	// left out: in a key it is far more often the English word.
+	for code, unit := range currencyCodes {
+		if code != "TRY" {
+			keyHints[strings.ToLower(code)] = hint{Money, unit}
+		}
+	}
 }
 
 func keyHint(key string, parent hint) hint {

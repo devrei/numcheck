@@ -3,6 +3,7 @@ package numcheck
 import (
 	"math"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -162,11 +163,23 @@ func oneTypo(a, b string) bool {
 // each is written (٢٠١٥-٠١-٠٧ is 2015-01-07).
 func markDate(n Number, values []Value) Mark {
 	for _, v := range values {
-		if v.Kind == Date && v.ISO == n.ISO {
+		if v.Kind == Date && sameDate(n.ISO, v.ISO) {
 			return Mark{Number: n, Status: Found, Match: &Match{Value: v}}
 		}
 	}
 	return Mark{Number: n, Status: NotFound}
+}
+
+// sameDate reports whether two ISO 8601 dates are the same day. A date without a year ("--01-07")
+// is the same day as that date in any year.
+func sameDate(a, b string) bool {
+	switch {
+	case strings.HasPrefix(a, "--") && len(b) == len("2015-01-07"):
+		return a[1:] == b[4:]
+	case strings.HasPrefix(b, "--") && len(a) == len("2015-01-07"):
+		return b[1:] == a[4:]
+	}
+	return a == b
 }
 
 // compare says whether as, rounded to the answer's decimals, gives the answer's number; if not,

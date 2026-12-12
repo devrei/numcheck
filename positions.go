@@ -37,7 +37,7 @@ var (
 )
 
 // isoPositions reads the ISO 8601 dates, date-times and times with seconds in text (digits already
-// 0-9). taken lists the spans they cover, valid or not, so no other number is read inside them.
+// 0-9), and the dates written in words (dates.go). taken lists the spans they cover, valid or not, so no other number is read inside them.
 func isoPositions(text string) (ns []Number, taken [][2]int) {
 	for _, m := range isoDateTimeRe.FindAllStringSubmatchIndex(text, -1) {
 		start, end := m[0], m[1]
@@ -61,6 +61,8 @@ func isoPositions(text string) (ns []Number, taken [][2]int) {
 			}
 		}
 	}
+	dates, spans := wordDates(text, taken) // "7 January 2015", "2015年1月7日" (dates.go)
+	ns, taken = append(ns, dates...), append(taken, spans...)
 	for _, m := range secondsRe.FindAllStringSubmatchIndex(text, -1) {
 		if inside(taken, m[0]) {
 			continue

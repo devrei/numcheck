@@ -27,6 +27,9 @@ func (m Mark) Explain() string {
 	if m.Ambiguous {
 		where = "read as " + strconv.FormatFloat(m.Value, 'f', -1, 64) + "; " + where
 	}
+	if m.Words {
+		where = "read as " + format(Number{Kind: m.Kind}, m.Value) + "; " + where // "a third": 33%
+	}
 	if m.Status == Derived {
 		with := m.Match.With.Path
 		if m.Match.With.Source != m.Match.Source {
@@ -100,6 +103,8 @@ func format(n Number, v float64) string {
 	switch {
 	case n.Kind == Percent:
 		return s + "%"
+	case n.Kind == Multiple:
+		return s + "×"
 	case n.Kind == Money && n.Unit == "p":
 		return s + "p"
 	case n.Kind == Money && unitAfter(n):

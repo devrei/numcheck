@@ -56,6 +56,8 @@ func quantityOf(n Number) (q quantity, ok bool) {
 		return moneyQuantity(n.Unit)
 	case Percent:
 		return quantity{Ratio, 0.01}, true
+	case Multiple:
+		return quantity{Ratio, 1}, true // "twice as much": one value ÷ another = 2
 	case Plain:
 		return unitQuantity(n.Unit)
 	}

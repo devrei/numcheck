@@ -28,7 +28,7 @@ func TestNumerals(t *testing.T) {
 		{"Chinese kWh", "约三点五千瓦时", []string{"三点五千瓦时"}, []float64{3.5}},
 		{"Russian kWh", "около 3,5 кВт·ч", []string{"3,5 кВт·ч"}, []float64{3.5}},
 		{"Japanese with digit", "年間一万二千円", []string{"一万二千円"}, []float64{12000}},
-		{"single numeral before 倍", "三倍", []string{"三"}, []float64{3}}, // 倍 is read in fractions.go
+		{"single numeral before 倍", "三倍", []string{"三倍"}, []float64{3}}, // a multiple (fractions.go)
 		{"year in numerals", "二〇二四年", []string{"二〇二四"}, []float64{2024}},
 		// Ordinary words that hold numeral characters stay words.
 		{"together", "我们一起去", []string{}, nil},

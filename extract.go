@@ -15,12 +15,13 @@ import (
 type Kind string
 
 const (
-	Plain   Kind = "plain"
-	Percent Kind = "percent"
-	Money   Kind = "money"
-	Time    Kind = "time"  // an hour of the day: "16:00", "4 p.m."; Value is the hour, 0-24
-	Date    Kind = "date"  // "2015-01-07"; compared as text, Value is 0
-	Share   Kind = "share" // a fraction, 0-1, that an answer may write as a percentage; only in sources
+	Plain    Kind = "plain"
+	Percent  Kind = "percent"
+	Money    Kind = "money"
+	Time     Kind = "time"     // an hour of the day: "16:00", "4 p.m."; Value is the hour, 0-24
+	Date     Kind = "date"     // "2015-01-07"; compared as text, Value is 0
+	Share    Kind = "share"    // a fraction, 0-1, that an answer may write as a percentage; only in sources
+	Multiple Kind = "multiple" // a multiple: "twice as much", "3 times more", "2倍" (fractions.go)
 )
 
 // Number is one number found in a text.
@@ -32,7 +33,8 @@ type Number struct {
 	Decimals int     `json:"decimals"` // digits shown after the decimal mark: 1.43 has 2
 	Kind     Kind    `json:"kind"`
 	Unit     string  `json:"unit,omitempty"`   // "£", "€", "p", "kWh", ...
-	Approx   bool    `json:"approx,omitempty"` // "about", "roughly", "~" just before it
+	Approx   bool    `json:"approx,omitempty"` // "about", "roughly", "~" just before it; always for fractions in words
+	Words    bool    `json:"words,omitempty"`  // written in words or parts ("a third", "twice", "3分の1"); Value is what they mean
 
 	// DecimalComma: the number is read with a decimal comma, "1,5" or "1.234,56".
 	DecimalComma bool `json:"decimal_comma,omitempty"`
@@ -88,7 +90,8 @@ const never = `[^\x00-\x{10FFFF}]`
 // numPattern is the regular expression for one number, with or without the scale and unit groups.
 func numPattern(withScale, withUnit bool) string {
 	scale, unit := scalePattern, `%|`+alternation(percentWords)+`|`+alternation(clockWords)+
-		`|a\.m\.|p\.m\.|am\b|pm\b|kWh\b|Wh\b|kW\b|W\b|pence\b|p\b|`+currencyAfterPattern
+		`|a\.m\.|p\.m\.|am\b|pm\b|kWh\b|Wh\b|kW\b|W\b|pence\b|p\b|`+currencyAfterPattern+
+		`|倍|배|×|x\b|-?fach\b|割|成|-?`+alternation(timesWords) // multiples and tenths (fractions.go)
 	if !withScale {
 		scale = never
 	}
@@ -146,6 +149,12 @@ func extractASCII(text string) []Number {
 
 		cur, pct, minutes, unit := strings.TrimSpace(sub(text, m, gCur)), sub(text, m, gPct), sub(text, m, gMin), sub(text, m, gUnit)
 		switch {
+		case timesUnit(&n, unit, text[end:]): // "2倍", "3 times more", "3割"
+			if n.Kind != Multiple && contains(timesWords, unit) {
+				// "3 times a week" counts; the number is just the 3
+				n.End = start + len(strings.TrimRight(text[start:m[2*gUnit]], " \u00a0"))
+				n.Text = text[start:n.End]
+			}
 		case cur != "":
 			n.Kind, n.Unit = Money, currencyBefore[cur]
 		case pct != "" || unit == "%" || isPercentWord(unit) || percentBeforeRe.MatchString(text[:start]):
@@ -191,6 +200,7 @@ func extractASCII(text string) []Number {
 		out = append(out, n)
 	}
 
+	out = withoutOverlaps(out, wordNumbers(text)) // "a third", "twice as", "3分の1"
 	sortByStart(out)
 	out = joinSpaceGroup(text, out)
 	shareRanges(text, out)

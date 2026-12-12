@@ -87,6 +87,10 @@ func candidates(n Number, v Value) []candidate {
 		if v.Kind == Time {
 			return same
 		}
+	case Multiple:
+		if v.Kind == Share {
+			return same // a ratio: "twice as much" against ratio 2.03
+		}
 	case Plain:
 		switch {
 		case v.Kind == Percent || v.Kind == Money || v.Kind == Time:

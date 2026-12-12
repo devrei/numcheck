@@ -42,6 +42,12 @@ function sentence(m: Mark, text: string, value: string): string {
       ? `One character off ${value}: a different code, or a typo.`
       : `The tool result names ${value}.`
   }
+  if (m.kind === "time" && m.status === "near" && m.match) {
+    // A time is a position on the clock: say how far off it is, not how it rounds.
+    const d = Math.abs(m.value - m.match.as) % 24
+    const minutes = Math.round(Math.min(d, 24 - d) * 60)
+    return `${minutes} minute${minutes === 1 ? "" : "s"} from ${value}: close, but not the same time.`
+  }
   switch (m.status) {
     case "found":
       return `The tool result gives ${value}.`

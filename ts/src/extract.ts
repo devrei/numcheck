@@ -311,7 +311,9 @@ function shareRanges(text: string, ns: Num[]): void {
       } else if (b.text.includes(":")) {
         a.kind = "time"
       }
-    } else if (b.kind === "percent" || b.kind === "money") {
+    } else if (b.kind === "percent" || (b.kind === "money" && (b.unit === "p" || isDigit(charAt(trimSpace(b.text), 0))))) {
+      // "2–5 €", "10-15p" share the currency; before the number it would be written twice,
+      // "$2–$500" or "$2–500", so "Option 2 - $500" is no range.
       a.kind = b.kind
       a.unit = b.unit
     } else if (b.kind === "plain") {

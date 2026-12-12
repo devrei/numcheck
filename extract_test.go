@@ -22,6 +22,8 @@ func TestExtract(t *testing.T) {
 		{"during the 4‑7 p.m. peak", []want{{"4", 16, 0, Time, "", false}, {"7 p.m.", 19, 0, Time, "", false}}},
 		{"the 16:00-19:00 peak", []want{{"16:00", 16, 0, Time, "", false}, {"19:00", 19, 0, Time, "", false}}},
 		{"between 30-40%", []want{{"30", 30, 0, Percent, "", false}, {"40%", 40, 0, Percent, "", false}}},
+		{"2–5 € each", []want{{"2", 2, 0, Money, "€", false}, {"5 €", 5, 0, Money, "€", false}}},        // a currency after is shared
+		{"Option 2 - $500", []want{{"2", 2, 0, Plain, "", false}, {"$500", 500, 0, Money, "$", false}}}, // before, it is not
 		{"about 2-3 kWh", []want{{"2", 2, 0, Plain, "kWh", true}, {"3 kWh", 3, 0, Plain, "kWh", true}}},
 		{"on 2015-01-07, home 2", []want{{"2015-01-07", 0, 0, Date, "", false}, {"2", 2, 0, Plain, "", false}}},
 		{"A4 paper, v1.2.3, COVID19", nil},

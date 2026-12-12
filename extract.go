@@ -295,8 +295,14 @@ func shareRanges(text string, ns []Number) {
 			} else if strings.Contains(b.Text, ":") {
 				a.Kind = Time
 			}
-		case Percent, Money:
+		case Percent:
 			a.Kind, a.Unit = b.Kind, b.Unit
+		case Money:
+			// "2–5 €", "10-15p" share the currency; before the number it would be written twice,
+			// "$2–$500" or "$2–500", so "Option 2 - $500" is no range.
+			if b.Unit == "p" || unitAfter(*b) {
+				a.Kind, a.Unit = b.Kind, b.Unit
+			}
 		case Plain:
 			a.Unit = b.Unit
 		}

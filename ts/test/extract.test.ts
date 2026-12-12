@@ -17,6 +17,8 @@ const cases: [string, Want[]][] = [
   ["during the 4‑7 p.m. peak", [["4", 16, 0, "time", "", false], ["7 p.m.", 19, 0, "time", "", false]]],
   ["the 16:00-19:00 peak", [["16:00", 16, 0, "time", "", false], ["19:00", 19, 0, "time", "", false]]],
   ["between 30-40%", [["30", 30, 0, "percent", "", false], ["40%", 40, 0, "percent", "", false]]],
+  ["2–5 € each", [["2", 2, 0, "money", "€", false], ["5 €", 5, 0, "money", "€", false]]], // a currency after is shared
+  ["Option 2 - $500", [["2", 2, 0, "plain", "", false], ["$500", 500, 0, "money", "$", false]]], // before, it is not
   ["about 2-3 kWh", [["2", 2, 0, "plain", "kWh", true], ["3 kWh", 3, 0, "plain", "kWh", true]]],
   ["on 2015-01-07, home 2", [["2015-01-07", 0, 0, "date", "", false], ["2", 2, 0, "plain", "", false]]],
   ["A4 paper, v1.2.3, COVID19", []],

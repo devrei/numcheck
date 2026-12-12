@@ -43,6 +43,8 @@ Answers don't always come in English. numcheck reads:
 - **separators**: decimal commas (`1,5`), points, spaces (no-break, or plain where it can only mean thousands: `1 234 567`, `1 234,5`, `1 500 ₽`), apostrophes (`1'234.56`), Indian grouping (`1,00,000`), Arabic `٫ ٬`
 - **large-number words and units**: million, Mio., milliard, mil millones, млн, juta, triệu, lakh, crore, लाख, 만, 억, 万, 亿, 億, and compounds like `1만 2천원` or `1億2000万円`; `3.5만` is checked to the nearest thousand, as written
 - **about 40 currencies** by symbol, ISO code or word, before or after the number: `£`, `12,50 €`, `₱`, `₩`, `円`, `元`, `₹`, `₽`, `zł`, `Kč`, `kr`, `Rp`, `RM`, `CHF`, `EUR 12`...
+- **Chinese and Japanese numerals**: `四十一%`, `一百二十元`, `三千五百万円`, `三点五`, formal `壹佰贰拾`; ordinals (`第一`) and words like `十分` ("very") are left alone
+- **fractions and multiples**: "a third", "half of", die Hälfte, la moitié, половина, 절반, 半分, `3分の1`, `三分之一`, `百分之四十一`, `3割` (30%); "twice as", "3 times more", le double, вдвое, `2倍`, `2배`, `3x`. A fraction in words is read as an approximate percentage ("a third" is about 33%); a multiple is checked against a ratio, or one value divided by another. "3 times a week" stays a count
 - **percent, hedge and clock words**: Prozent, pour cent, процентов, persen, درصد, प्रतिशत, 퍼센트; etwa, environ, около, mga, 약, 約, लगभग, حوالي; 16 Uhr, 16h30, 午後4時, 오후 4시
 
 `testdata/cases.json` has an answer in each of 44 languages: English, German, French, Spanish, Portuguese, Italian, Dutch, Swedish, Norwegian, Danish, Finnish, Polish, Czech, Slovak, Hungarian, Romanian, Bulgarian, Russian, Ukrainian, Serbian, Croatian, Greek, Turkish, Arabic, Persian, Hebrew, Hindi, Marathi, Bengali, Urdu, Tamil, Telugu, Thai, Vietnamese, Indonesian, Malay, Filipino, Swahili, Chinese (Simplified and Traditional), Japanese, Korean, Kazakh and Georgian.
@@ -69,7 +71,7 @@ numcheck checks that numbers trace to the tool results. It does not check that t
 - **Units are guessed from key names.** `price_p`, `cost_gbp`, `wh_by_hour`, `share_of_uses` are understood; other naming is matched more loosely. `price_p` is read as pence, not pence per kWh.
 - **Derived numbers use two values** and the combinations listed in [derive.go](derive.go). A figure worked out from three values (washer ÷ (washer + dryer)) is not found.
 - **Rounding must be right to be found.** 26% against a source's 26.58% is near, not found, because 26.58 rounds to 27.
-- **Formats not read yet:** number words ("a third", "twice", "forty-one"), numbers written in Chinese or Japanese numerals (四十一), negative numbers (the sign is dropped), and dates other than `2015-01-07`. Word lists (hedges, percent, clock, currency and large-number words) cover the main languages, not all: Arabic `ريال` and Persian `دلار`, for instance, are not yet read as currencies.
+- **Formats not read yet:** numbers spelled out in words ("forty-one", "vierzig", "사십"), Korean Sino-Korean numerals, 点 as o'clock (下午四点), negative numbers (the sign is dropped), and dates other than `2015-01-07`. Word lists (hedges, percent, clock, currency and large-number words) cover the main languages, not all: Arabic `ريال` and Persian `دلار`, for instance, are not yet read as currencies.
 - **No exchange rates.** £ and € amounts are never compared with each other; `¥` is read as yen.
 
 ## Licence

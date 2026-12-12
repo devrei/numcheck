@@ -8,10 +8,13 @@
 // Check runs these steps in order (see CheckWith in check.go). Each step lives in its own file.
 //
 //  1. Find the numbers in the answer (extract.go), in any script's digits: ٤١, ४१ and ４１ are 41
-//     (normalize.go), and in Chinese and Japanese numerals: 四十一 is 41 (numerals.go), with large-number words and units: "1.5 million", "3 lakh", "3.5만" (scale.go).
+//     (normalize.go), and in Chinese and Japanese numerals: 四十一 is 41 (numerals.go), with
+//     large-number words and units: "1.5 million", "3 lakh", "3.5만" (scale.go). Fractions and
+//     multiples count too: "a third" is about 33%, 3分の1 one third, "twice as" and 2倍 are 2×
+//     (fractions.go).
 //     Hedge, percent and clock words count in many languages: "etwa", "약", "Prozent", "16時"
 //     (words.go). Each Number records how it is written: its
-//     Kind (plain, percent, money, time, date), unit ("kWh", "£", "p"), the decimals it shows, and
+//     Kind (plain, percent, money, time, date, multiple), unit ("kWh", "£", "p"), the decimals it shows, and
 //     whether it is hedged ("about 40%"). Numbers inside words or codes ("A4", "v1.2") are skipped.
 //
 //  2. Settle numbers that two languages read differently (decimal.go). "1,234" is 1234 in English

@@ -119,39 +119,60 @@ func wrap(answer string, marks []numcheck.Mark, note map[int]int, width int) [][
 			continue
 		}
 
-		var words [][]cell
-		var cur []cell
+		// Split the paragraph into words a line may break between. Korean, Chinese and Japanese
+		// text may break between any two wide characters, with no space added (word.glued).
+		var words []word
+		var cur word
+		spaced := false // a space came before the word being read
 		flush := func() {
-			if len(cur) > 0 {
+			if len(cur.cells) > 0 {
 				words = append(words, cur)
-				cur = nil
 			}
+			cur = word{}
 		}
 		for i, r := range para {
 			// Break at spaces, but not inside a number ("4 p.m.") or at a no-break space ("42 %").
 			if unicode.IsSpace(r) && r != '\u00a0' && r != '\u202f' && statusAt(start+i) == "" {
 				flush()
+				spaced = true
 				continue
 			}
-			cur = append(cur, cell{r: r, status: statusAt(start + i)})
+			breakable := isWide(r) && statusAt(start+i) == ""
+			if breakable {
+				flush()
+			}
+			if len(cur.cells) == 0 {
+				cur.glued, spaced = !spaced, false
+			}
+			cur.cells = append(cur.cells, cell{r: r, status: statusAt(start + i)})
 			if n, ok := endsAt[start+i+utf8.RuneLen(r)]; ok {
 				for _, d := range superscript(n) {
-					cur = append(cur, cell{r: d, status: statusAt(start + i), marker: true})
+					cur.cells = append(cur.cells, cell{r: d, status: statusAt(start + i), marker: true})
 				}
+			}
+			if breakable {
+				flush()
 			}
 		}
 		flush()
 
 		var line []cell
-		for _, word := range words {
-			if len(line) > 0 && len(line)+1+len(word) > width {
+		lineW := 0
+		for _, w := range words {
+			gap := 1
+			if w.glued {
+				gap = 0
+			}
+			if len(line) > 0 && lineW+gap+cellsWidth(w.cells) > width {
 				lines = append(lines, line)
-				line = nil
+				line, lineW, gap = nil, 0, 0
 			}
-			if len(line) > 0 {
+			if len(line) > 0 && gap == 1 {
 				line = append(line, cell{r: ' '})
+				lineW++
 			}
-			line = append(line, word...)
+			line = append(line, w.cells...)
+			lineW += cellsWidth(w.cells)
 		}
 		lines = append(lines, line)
 	}
@@ -200,7 +221,7 @@ var label = map[numcheck.Status]string{numcheck.Found: "found", numcheck.Weak: "
 func notes(w io.Writer, s style, marks []numcheck.Mark, listed []int) {
 	numW, labW := 0, 0
 	for _, i := range listed {
-		numW = max(numW, utf8.RuneCountInString(strings.TrimSpace(marks[i].Text)))
+		numW = max(numW, textWidth(strings.TrimSpace(marks[i].Text)))
 		labW = max(labW, len(label[marks[i].Status]))
 	}
 	for k, i := range listed {
@@ -209,7 +230,7 @@ func notes(w io.Writer, s style, marks []numcheck.Mark, listed []int) {
 		sup := string(superscript(k + 1))
 		lead := fmt.Sprintf("%s%s%-3s%s%s%s%s  %s%s%s  ",
 			margin, s.of(m.Status), sup, s.reset,
-			s.bold, text, strings.Repeat(" ", numW-utf8.RuneCountInString(text)), s.of(m.Status), pad(label[m.Status], labW), s.reset)
+			s.bold, text, strings.Repeat(" ", numW-textWidth(text)), s.of(m.Status), pad(label[m.Status], labW), s.reset)
 		indent := margin + strings.Repeat(" ", 3+numW+2+labW+2)
 
 		if m.Match == nil {
@@ -263,6 +284,42 @@ func notes(w io.Writer, s style, marks []numcheck.Mark, listed []int) {
 }
 
 func num(v float64) string { return strconv.FormatFloat(v, 'f', -1, 64) }
+
+// word is a run of cells a line may not break inside. glued means no space comes before it.
+type word struct {
+	cells []cell
+	glued bool
+}
+
+// isWide reports whether r takes two columns in a terminal: Han, Kana, Hangul, and full-width forms
+// and CJK punctuation ("、", "。", "％"). A rough East Asian Width, enough for answers in these scripts.
+func isWide(r rune) bool {
+	return unicode.In(r, unicode.Han, unicode.Hiragana, unicode.Katakana, unicode.Hangul) ||
+		(r >= 0x3000 && r <= 0x303f) || (r >= 0xff01 && r <= 0xff60) || (r >= 0xffe0 && r <= 0xffe6)
+}
+
+// textWidth is how many terminal columns s takes.
+func textWidth(s string) int {
+	w := 0
+	for _, r := range s {
+		w++
+		if isWide(r) {
+			w++
+		}
+	}
+	return w
+}
+
+func cellsWidth(cs []cell) int {
+	w := 0
+	for _, c := range cs {
+		w++
+		if isWide(c.r) {
+			w++
+		}
+	}
+	return w
+}
 
 func pad(s string, n int) string {
 	return s + strings.Repeat(" ", max(0, n-len(s)))

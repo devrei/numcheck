@@ -16,7 +16,8 @@ import (
 // The characters also appear inside ordinary words, so only these are rewritten:
 //   - a run of two or more numeral characters: 四十一, 一百, 二〇二四;
 //   - a single numeral just before a percent sign, a currency (元 円 块), 倍 (times), 割 or 成
-//     (tenths) or 時 / 时 (o'clock): 三倍, 五割, 三時;
+//     (tenths) or 時 / 时 (o'clock): 三倍, 五割, 三時; or on either side of 分之 / 分の (parts):
+//     三分之一 is one third;
 //   - 百 only as the start of 百分之 (per hundred, a percentage).
 //
 // Never rewritten: a run after 第 (an ordinal: 第一 is "first"), and the words 十分 ("very"),
@@ -37,7 +38,10 @@ var numeralUnits = map[rune]float64{
 }
 
 // singleNumeralBefore are what may follow a lone numeral for it to count: 三倍, 五割, 三時, 五%.
-var singleNumeralBefore = []string{"%", "％", "元", "円", "块", "倍", "割", "成", "時", "时"}
+var singleNumeralBefore = []string{"%", "％", "元", "円", "块", "倍", "割", "成", "時", "时", "分之", "分の"}
+
+// singleNumeralAfter are what may come before a lone numeral for it to count: the 一 of 三分之一.
+var singleNumeralAfter = []string{"分之", "分の"}
 
 func isNumeral(r rune) bool {
 	_, d := numeralDigits[r]
@@ -94,7 +98,7 @@ func numeralAt(text string, i int) (digits string, n int) {
 	if text[i:runEnd] == "一一" {
 		return "", 0
 	}
-	if runes == 1 && frac == "" && !followedBy(text[end:], singleNumeralBefore) {
+	if runes == 1 && frac == "" && !followedBy(text[end:], singleNumeralBefore) && !precededBy(text[:i], singleNumeralAfter) {
 		return "", 0
 	}
 	out := strconv.FormatFloat(numeralValue(text[i:runEnd]), 'f', -1, 64)
@@ -124,6 +128,15 @@ func startsHundreds(s string) bool {
 }
 
 func isDigitNumeral(r rune) bool { _, ok := numeralDigits[r]; return ok }
+
+func precededBy(s string, words []string) bool {
+	for _, w := range words {
+		if strings.HasSuffix(s, w) {
+			return true
+		}
+	}
+	return false
+}
 
 func followedBy(s string, words []string) bool {
 	for _, w := range words {

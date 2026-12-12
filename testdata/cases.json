@@ -1899,6 +1899,45 @@
      "status": "weak"
     }
    ]
+  },
+  {
+   "name": "positions: a tool's ISO 8601 timestamps",
+   "note": "Dates and times are positions, compared by their ISO 8601 form. 23:55 is the start rounded to the minute; 'about 00:45' is 4 minutes from 00:41:07, near; the date the answer gives for the finish is a day off.",
+   "answer": "The backup started at 23:55 on 2025-03-04 and finished at about 00:45 on 2025-03-06, copying 1204 files.",
+   "sources": [
+    {
+     "name": "backup",
+     "data": {
+      "backup": {
+       "started_at": "2025-03-04T23:55:20Z",
+       "finished_at": "2025-03-05T00:41:07Z",
+       "files": 1204
+      }
+     }
+    }
+   ],
+   "expect": [
+    {
+     "text": "23:55",
+     "status": "found"
+    },
+    {
+     "text": "2025-03-04",
+     "status": "found"
+    },
+    {
+     "text": "00:45",
+     "status": "near"
+    },
+    {
+     "text": "2025-03-06",
+     "status": "not_found"
+    },
+    {
+     "text": "1204",
+     "status": "found"
+    }
+   ]
   }
  ]
 }

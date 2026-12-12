@@ -3,83 +3,96 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>numcheck playground</title>
-  <meta name="description" content="Check every number in an AI answer against the tool results the model was given. Runs in your browser.">
-  <link rel="stylesheet" href="style.css">
-  <script type="module" src="app.js"></script>
+  <title>numcheck: every number in an AI answer, traced</title>
+  <meta name="description" content="Check every number in an AI answer against the tool results the model was given. No AI judge; runs in your browser.">
+  <meta name="theme-color" content="#f7f7f5">
+  <link rel="stylesheet" href="styles/tokens.css">
+  <link rel="stylesheet" href="styles/base.css">
+  <link rel="stylesheet" href="styles/hero.css">
+  <link rel="stylesheet" href="styles/trace.css">
+  <link rel="stylesheet" href="styles/playground.css">
+  <script type="importmap">{ "imports": { "numcheck": "./numcheck/index.js" } }</script>
+  <script type="module" src="js/main.js"></script>
 </head>
 <body>
-  <header class="top">
-    <div class="bar">
-      <a class="brand" href="./" aria-label="numcheck playground">num<span>check</span></a>
-      <nav>
-        <a href="https://github.com/devrei/numcheck#readme">How it works</a>
-        <a href="https://github.com/devrei/numcheck">GitHub</a>
-      </nav>
-    </div>
-    <div class="hero">
-      <p class="eyebrow">Playground</p>
-      <h1>Does every number in the answer come from the tool?</h1>
-      <p class="lede">numcheck traces each number in an AI answer to the tool result the model was given, and marks what it can't find. No AI judge: the same answer and tool result always give the same marks. Everything runs in your browser; nothing is sent anywhere.</p>
-      <p class="sample" aria-label="An example of each mark">
-        Uses about <span class="num found">1.43 kWh</span> a cycle;
-        <span class="num near">42%</span> start before 4 p.m.;
-        <span class="num derived">£0.47</span> a use, or
-        <span class="num not_found">£412</span> a year.
-      </p>
-      <p class="sample-key">
-        <span class="pill found">found</span> <span class="pill near">near</span>
-        <span class="pill derived">derived</span> <span class="pill not_found">not found</span>
-      </p>
-    </div>
+  <header class="bar">
+    <a class="brand" href="./" aria-label="numcheck home">num<span>check</span></a>
+    <nav aria-label="Main">
+      <a href="#playground">Playground</a>
+      <a href="https://github.com/devrei/numcheck#readme">How it works</a>
+      <a class="nav-button" href="https://github.com/devrei/numcheck">GitHub</a>
+    </nav>
   </header>
 
-  <main>
-    <h2 class="step"><span>1</span> Paste an answer and the tool result it came from</h2>
-    <div class="controls">
-      <label>Example
-        <select id="example"></select>
-      </label>
-      <label>Decimal mark
-        <select id="decimal">
-          <option value="auto">Work it out</option>
-          <option value="point">Point: 1,234.5</option>
-          <option value="comma">Comma: 1.234,5</option>
-        </select>
-      </label>
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-copy">
+      <p class="eyebrow">Go and TypeScript library</p>
+      <h1 id="hero-title">Every number, <span class="traced">traced.</span></h1>
+      <p class="lede">
+        numcheck checks each number in an AI answer against the tool results the model was
+        given, and marks the ones it can't find. No AI judge: the same answer always gets the
+        same marks.
+      </p>
+      <div class="hero-actions">
+        <a class="button button-dark" href="#playground">Try the playground <span aria-hidden="true">↓</span></a>
+        <a class="button button-plain" href="https://github.com/devrei/numcheck">View on GitHub</a>
+      </div>
+      <dl class="stats">
+        <div><dt><span id="case-count">68</span></dt><dd>shared test cases</dd></div>
+        <div><dt>2</dt><dd>libraries, same results</dd></div>
+        <div><dt>0</dt><dd>AI judges or servers</dd></div>
+      </dl>
+    </div>
+    <figure class="hero-visual">
+      <div id="hero-trace"></div>
+      <figcaption>Checked live on this page. Point at a number to trace it.</figcaption>
+    </figure>
+  </section>
+
+  <main id="playground" class="playground">
+    <div class="section-head">
+      <p class="eyebrow">Playground</p>
+      <h2>Trace an answer back to its tool result</h2>
+      <p>Pick an example or paste your own. Select any number to see which value it came from, or why it didn't. Nothing leaves your browser.</p>
     </div>
 
-    <div class="inputs">
-      <label class="field">
-        <span>Answer</span>
-        <textarea id="answer" rows="9" spellcheck="false" placeholder="The answer the model gave"></textarea>
-      </label>
-      <label class="field">
-        <span>Tool result <small id="source-note"></small></span>
-        <textarea id="source" rows="9" spellcheck="false" placeholder='The tool result the model was given: JSON, or plain text'></textarea>
-      </label>
+    <div class="examples" id="examples" aria-label="Examples"></div>
+
+    <div class="toolbar">
+      <div class="score" id="score" aria-live="polite"></div>
+      <div class="toolbar-controls">
+        <label class="select">
+          <span>Decimal mark</span>
+          <select id="decimal">
+            <option value="auto">Work it out</option>
+            <option value="point">Point: 1,234.5</option>
+            <option value="comma">Comma: 1.234,5</option>
+          </select>
+        </label>
+        <button type="button" class="button button-plain" id="edit" aria-pressed="false">Edit the text</button>
+      </div>
     </div>
 
-    <h2 class="step"><span>2</span> See which numbers trace back</h2>
-    <section class="result" aria-live="polite">
-      <p id="summary" class="summary"></p>
-      <div id="marked" class="marked"></div>
-      <ol id="notes" class="notes"></ol>
-    </section>
+    <div id="trace"></div>
 
-    <section class="key">
-      <h2>What the colours mean</h2>
+    <details class="all-notes">
+      <summary>Every number in this answer <span class="all-count" id="notes-count"></span></summary>
+      <ol class="notes" id="notes"></ol>
+    </details>
+
+    <section class="key" aria-labelledby="key-title">
+      <h2 id="key-title">The five marks</h2>
       <dl>
-        <div><dt><span class="pill found">found</span></dt><dd>a value in the tool result gives it, allowing for the rounding the answer shows</dd></div>
-        <div><dt><span class="pill weak">weak</span></dt><dd>found, but proves little: a bare single digit, or a bare number several values give</dd></div>
-        <div><dt><span class="pill derived">derived</span></dt><dd>no value gives it, but two do: 1.43 kWh × 33p = £0.47</dd></div>
-        <div><dt><span class="pill near">near</span></dt><dd>close to a value, but not a rounding of it</dd></div>
-        <div><dt><span class="pill not_found">not found</span></dt><dd>nothing in the tool result is close; the nearest value is shown</dd></div>
+        <div><dt><span class="pill found">found</span></dt><dd>A value in the tool result gives it, allowing for the rounding the answer shows.</dd></div>
+        <div><dt><span class="pill weak">weak</span></dt><dd>Found, but proves little: a bare single digit, or a bare number several values give.</dd></div>
+        <div><dt><span class="pill derived">derived</span></dt><dd>No value gives it, but two do: 1.43 kWh × 33p = £0.47.</dd></div>
+        <div><dt><span class="pill near">near</span></dt><dd>Close to a value, but not a rounding of it.</dd></div>
+        <div><dt><span class="pill not_found">not found</span></dt><dd>Nothing in the tool result is close; the nearest value is shown.</dd></div>
       </dl>
     </section>
   </main>
 
-  <footer>
+  <footer class="footer">
     <p>numcheck is a <a href="https://github.com/devrei/numcheck">Go library and command</a> with a <a href="https://github.com/devrei/numcheck/tree/main/ts">TypeScript version</a>, which this page runs. MIT licence.</p>
   </footer>
 </body>

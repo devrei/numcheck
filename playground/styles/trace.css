@@ -1,0 +1,160 @@
+/* The trace: answer pane, tool result pane, the wire between them, and the detail card. The panes
+   sit side by side once the trace itself is wide enough (a container query, so the small trace in
+   the header and the full one decide for themselves). */
+
+.trace { container-type: inline-size; }
+
+.panes {
+  position: relative;
+  display: grid;
+  gap: 16px;
+}
+@container (min-width: 480px) {
+  .panes { grid-template-columns: 1fr 1fr; column-gap: 56px; align-items: stretch; }
+  .trace.compact .panes { column-gap: 44px; }
+}
+
+.pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.pane-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 14px 20px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.pane-title { font-size: 12px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); }
+.source-note { font-size: 12px; color: var(--faint); }
+.pane-empty { color: var(--faint); }
+
+/* The answer, with its numbers. */
+.answer-body {
+  flex: 1;
+  padding: 18px 20px 22px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 18px;
+  line-height: 1.95;
+}
+.trace.compact .answer-body { font-size: 17px; line-height: 2; }
+
+.num {
+  margin: 0;
+  padding: 0 3px;
+  border: 0;
+  border-bottom: 2px solid var(--c);
+  border-radius: 4px;
+  background: var(--c-bg);
+  font: inherit;
+  line-height: inherit;
+  cursor: pointer;
+  transition: box-shadow 120ms;
+}
+.num sup { color: var(--c); font-size: 0.62em; font-weight: 700; margin-left: 1px; }
+.num.weak { border-bottom-style: dotted; }
+.num.derived { border-bottom-style: double; border-bottom-width: 4px; }
+.num.near { border-bottom-style: dashed; }
+.num.not_found { border-bottom-width: 3px; }
+.num.on { box-shadow: 0 0 0 2px var(--c); }
+.num:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.trace.compact .num sup { display: none; }
+
+/* The tool result. */
+.source-body {
+  flex: 1;
+  position: relative;
+  margin: 0;
+  padding: 16px 20px 20px;
+  max-height: 420px;
+  overflow: auto;
+  background: var(--sunken);
+  font: 13.5px/1.7 var(--mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+}
+.trace.compact .source-body { max-height: none; font-size: 13px; }
+.j-k { color: var(--json-key); }
+.j-s { color: var(--json-string); }
+.j-p { color: var(--json-punct); }
+.j-l { color: var(--faint); }
+.j-v { border-radius: 4px; padding: 1px 2px; cursor: pointer; transition: background 120ms; }
+.j-v.on {
+  color: var(--c);
+  font-weight: 700;
+  background: var(--c-bg);
+  box-shadow: 0 0 0 2px var(--c);
+}
+
+/* Editing: text boxes in place of the trace. */
+.pane-edit {
+  flex: 1;
+  min-height: 280px;
+  margin: 0;
+  padding: 16px 20px;
+  border: 0;
+  resize: vertical;
+  background: var(--raised);
+  font: 14px/1.6 var(--mono);
+}
+.pane-edit:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.trace.is-editing .pane { box-shadow: var(--shadow-soft); }
+.trace.is-editing .wires { display: none; }
+
+/* The wire between the panes. */
+.wires { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.wire { fill: none; stroke: var(--c); stroke-width: 2.5; stroke-linecap: round; }
+.wire.dashed { stroke-dasharray: 6 6; }
+.wire-end { fill: var(--raised); stroke: var(--c); stroke-width: 2.5; }
+
+/* The detail card: the selected number and what was found. */
+.detail {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px 28px;
+  align-items: center;
+  margin-top: 16px;
+  padding: 20px 24px;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow-soft);
+}
+@container (min-width: 760px) {
+  .detail { grid-template-columns: auto 1fr auto; }
+}
+.trace.is-editing .detail { display: none; }
+.detail-empty { margin: 0; color: var(--faint); }
+.detail-head { display: flex; align-items: center; gap: 12px; }
+.detail-count { font-size: 13px; color: var(--faint); white-space: nowrap; }
+.detail-num {
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--c);
+  white-space: nowrap;
+}
+.detail-body p { margin: 0; }
+.detail-sentence { font-size: 17px; font-weight: 500; }
+.detail-where, .detail-note { font-size: 14px; color: var(--muted); }
+.detail-where code { font: 13px var(--mono); color: var(--ink); background: var(--sunken); padding: 1px 6px; border-radius: 6px; }
+.detail-step { display: flex; gap: 8px; }
+.detail-step button {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  background: var(--raised);
+  cursor: pointer;
+  font-size: 17px;
+}
+.detail-step button:hover:not(:disabled) { border-color: var(--faint); }
+.detail-step button:disabled { opacity: 0.35; cursor: default; }

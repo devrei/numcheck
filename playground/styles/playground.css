@@ -1,0 +1,123 @@
+/* The playground section: heading, example cards, score and toolbar, the list of numbers, the key. */
+
+.playground {
+  max-width: var(--page);
+  margin: 0 auto;
+  padding: 72px var(--gutter) 40px;
+  border-top: 1px solid var(--line);
+}
+.section-head { max-width: 46em; margin-bottom: 28px; }
+.section-head h2 { margin: 0; font-size: clamp(30px, 4.4vw, 44px); font-weight: 800; line-height: 1.05; letter-spacing: -0.035em; }
+.section-head p:not(.eyebrow) { margin: 14px 0 0; font-size: 17px; color: var(--muted); }
+
+/* Example cards: a row that scrolls sideways on phones, a grid on wider screens. */
+.examples {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(190px, 1fr);
+  gap: 10px;
+  overflow-x: auto;
+  padding: 2px 2px 10px;
+  margin: 0 -2px 18px;
+  scrollbar-width: thin;
+}
+@media (min-width: 900px) {
+  .examples { grid-auto-flow: row; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); overflow: visible; }
+}
+.example {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 14px 16px;
+  text-align: left;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  cursor: pointer;
+  transition: border-color 120ms, box-shadow 120ms;
+}
+.example:hover { border-color: var(--line-strong); box-shadow: var(--shadow-soft); }
+.example[aria-pressed="true"] { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+.example-title { font-weight: 700; font-size: 15px; }
+.example-about { font-size: 13px; color: var(--muted); }
+.example .score-bar { height: 5px; margin-top: 10px; }
+.example-own { border-style: dashed; background: transparent; }
+
+/* The score and its bar. */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 32px;
+  margin-bottom: 16px;
+}
+.score { flex: 1 1 420px; }
+.score-main { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 14px; }
+.score-figure { margin: 0; font-size: 20px; color: var(--muted); white-space: nowrap; }
+.score-figure b { font-size: 44px; font-weight: 800; letter-spacing: -0.04em; color: var(--ink); }
+.score-words { margin: 0; font-size: 16px; color: var(--muted); }
+.score-words strong { color: var(--ink); }
+.score-empty { margin: 0; color: var(--faint); }
+.score-bar {
+  display: flex;
+  gap: 3px;
+  height: 8px;
+  margin-top: 12px;
+  border-radius: 999px;
+  overflow: hidden;
+}
+.score-bar span { background: var(--c); min-width: 6px; }
+.score-legend { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 10px 0 0; padding: 0; list-style: none; font-size: 14px; color: var(--muted); }
+.score-legend li::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 7px; border-radius: 50%; background: var(--c); }
+.score-legend b { color: var(--ink); }
+
+.toolbar-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
+.select { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+.select select {
+  min-height: 44px;
+  padding: 0 36px 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--raised) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%238b8c94' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 14px center;
+  appearance: none;
+  font-size: 15px;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+/* Every number in the answer, in a fold under the trace. */
+.all-notes { margin-top: 20px; border: 1px solid var(--line); border-radius: var(--radius-m); background: var(--raised); }
+.all-notes summary { padding: 14px 20px; cursor: pointer; font-weight: 600; }
+.all-count { margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: var(--sunken); color: var(--muted); font-size: 13px; }
+.notes { margin: 0; padding: 0 8px 8px; list-style: none; }
+.note {
+  display: grid;
+  grid-template-columns: 2em minmax(5.5em, max-content) 6.5em 1fr;
+  gap: 4px 12px;
+  align-items: baseline;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.notes li:first-child .note { border-top: 0; }
+.note:hover, .note.on { background: var(--c-bg); border-radius: var(--radius-s); }
+.note-n { color: var(--c); font-weight: 700; font-size: 13px; }
+.note-text { font-weight: 700; }
+.note-sentence { color: var(--muted); font-size: 15px; }
+@media (max-width: 640px) {
+  .note { grid-template-columns: 2em 1fr auto; }
+  .note-sentence { grid-column: 2 / -1; }
+}
+
+/* What the marks mean. */
+.key { margin: 56px 0 24px; }
+.key h2 { margin: 0 0 14px; font-size: 20px; letter-spacing: -0.01em; }
+.key dl { display: grid; gap: 10px; margin: 0; }
+@media (min-width: 900px) { .key dl { grid-template-columns: repeat(5, 1fr); gap: 16px; } }
+.key dl div { padding: 16px; background: var(--raised); border: 1px solid var(--line); border-radius: var(--radius-m); }
+.key dd { margin: 10px 0 0; font-size: 14px; color: var(--muted); }

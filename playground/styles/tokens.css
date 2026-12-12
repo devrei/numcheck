@@ -1,0 +1,81 @@
+/* Design tokens. Status colours follow the command line: green found, grey weak, blue derived,
+   amber near, red not found. Each status also has its own underline style and a label, so colour
+   is never the only sign. */
+
+:root {
+  color-scheme: light dark;
+
+  --bg: #f7f7f5;
+  --raised: #ffffff;
+  --sunken: #f1f1ee;
+  --ink: #141416;
+  --muted: #5d5e66;
+  --faint: #8b8c94;
+  --line: #e4e4e2;
+  --line-strong: #d2d2cf;
+  --focus: #2563eb;
+  --brand: #15803d;
+  --dot: rgb(20 20 22 / 0.07);
+
+  --json-key: #6d28d9;
+  --json-string: #0f766e;
+  --json-punct: #a1a1a8;
+
+  --found: #15803d;      --found-bg: #dcfce7;
+  --weak: #6b7280;       --weak-bg: #eceef1;
+  --derived: #1d4ed8;    --derived-bg: #dbeafe;
+  --near: #b45309;       --near-bg: #fef3c7;
+  --not_found: #b91c1c;  --not_found-bg: #fee2e2;
+
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  --radius-s: 8px;
+  --radius-m: 14px;
+  --radius-l: 22px;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 18px 40px -16px rgb(0 0 0 / 0.18);
+  --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px -12px rgb(0 0 0 / 0.12);
+
+  --page: 1200px;
+  --gutter: 20px;
+}
+
+@media (min-width: 900px) {
+  :root { --gutter: 40px; }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111113;
+    --raised: #1b1b1e;
+    --sunken: #161618;
+    --ink: #ededf0;
+    --muted: #a3a3ab;
+    --faint: #7b7b84;
+    --line: #2c2c31;
+    --line-strong: #3a3a40;
+    --focus: #7aa2ff;
+    --brand: #5fd787;
+    --dot: rgb(255 255 255 / 0.06);
+
+    --json-key: #c4a5ff;
+    --json-string: #5fd3c2;
+    --json-punct: #6b6b73;
+
+    --found: #5fd787;      --found-bg: #173b25;
+    --weak: #bcbcc4;       --weak-bg: #2a2c30;
+    --derived: #87afff;    --derived-bg: #1b2c4d;
+    --near: #ffb020;       --near-bg: #3f2e0c;
+    --not_found: #ff7b7b;  --not_found-bg: #4a1d1d;
+
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 18px 40px -16px rgb(0 0 0 / 0.7);
+    --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -12px rgb(0 0 0 / 0.6);
+  }
+}
+
+/* Any element with a status class picks up that status's colours as --c and --c-bg. */
+.found { --c: var(--found); --c-bg: var(--found-bg); }
+.weak { --c: var(--weak); --c-bg: var(--weak-bg); }
+.derived { --c: var(--derived); --c-bg: var(--derived-bg); }
+.near { --c: var(--near); --c-bg: var(--near-bg); }
+.not_found { --c: var(--not_found); --c-bg: var(--not_found-bg); }

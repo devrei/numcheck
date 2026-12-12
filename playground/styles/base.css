@@ -1,0 +1,100 @@
+/* Page-wide basics: type, links, the top bar, buttons, pills and the footer. */
+
+* { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.55 var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+a { color: var(--focus); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+button, select, textarea { font: inherit; color: inherit; }
+
+.eyebrow {
+  margin: 0 0 14px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--brand);
+}
+
+/* Top bar. */
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: var(--page);
+  height: 72px;
+  margin: 0 auto;
+  padding: 0 var(--gutter);
+}
+.brand {
+  color: var(--ink);
+  text-decoration: none;
+  font: 700 22px/1 var(--mono);
+  letter-spacing: -0.02em;
+}
+/* The wordmark's "check" is marked the way a found number is. */
+.brand span { color: var(--found); border-bottom: 3px solid var(--found); }
+.bar nav { display: flex; align-items: center; gap: 22px; font-size: 15px; }
+.bar nav a { color: var(--ink); text-decoration: none; opacity: 0.78; }
+.bar nav a:hover { opacity: 1; }
+.bar nav .nav-button {
+  opacity: 1;
+  padding: 7px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--raised);
+}
+@media (max-width: 520px) { .bar nav a:not(.nav-button) { display: none; } }
+
+/* Buttons. */
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.button-dark { background: var(--ink); color: var(--bg); }
+.button-dark:hover { opacity: 0.88; }
+.button-plain { background: var(--raised); color: var(--ink); border-color: var(--line-strong); }
+.button-plain:hover { border-color: var(--faint); }
+.button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+/* A status label. */
+.pill {
+  display: inline-block;
+  padding: 1px 9px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.6;
+  color: var(--c);
+  background: var(--c-bg);
+  white-space: nowrap;
+}
+
+.footer {
+  max-width: var(--page);
+  margin: 0 auto;
+  padding: 0 var(--gutter) 48px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.footer p { margin: 0; padding-top: 24px; border-top: 1px solid var(--line); }

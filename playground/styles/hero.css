@@ -1,0 +1,58 @@
+/* The header: a big statement on the left, a live trace on the right, on dotted paper. */
+
+.hero {
+  display: grid;
+  gap: 48px;
+  max-width: var(--page);
+  margin: 0 auto;
+  padding: 40px var(--gutter) 72px;
+  position: relative;
+}
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: -72px 0 0;
+  z-index: -1;
+  background-image: radial-gradient(var(--dot) 1.2px, transparent 1.2px);
+  background-size: 22px 22px;
+  mask-image: radial-gradient(70% 80% at 70% 30%, #000 30%, transparent 75%);
+}
+@media (min-width: 1000px) {
+  .hero { grid-template-columns: 1fr 1.08fr; align-items: center; gap: 56px; padding-top: 56px; padding-bottom: 96px; }
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(48px, 8.4vw, 96px);
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.045em;
+}
+/* "traced." is underlined the way a found number is. */
+.traced {
+  color: var(--found);
+  text-decoration: underline;
+  text-decoration-thickness: 0.07em;
+  text-underline-offset: 0.12em;
+}
+
+.lede { margin: 24px 0 0; max-width: 34em; font-size: 19px; color: var(--muted); }
+
+.hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  justify-content: start;
+  gap: 8px 40px;
+  margin: 44px 0 0;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+.stats div { margin: 0; }
+.stats dt { font-size: 34px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
+.stats dd { margin: 8px 0 0; font-size: 14px; color: var(--muted); }
+@media (max-width: 520px) { .stats { gap: 8px 24px; } .stats dt { font-size: 28px; } }
+
+.hero-visual { margin: 0; }
+.hero-visual figcaption { margin-top: 14px; font-size: 14px; color: var(--faint); text-align: center; }

@@ -1,0 +1,48 @@
+// Says in plain words what numcheck found for one number: a sentence, where in the tool result it
+// looked, and how it rewrote the value to compare. Used by the detail card and the list.
+
+import type { Mark } from "numcheck"
+import { rewritten, shown } from "numcheck"
+
+export interface Description {
+  /** "The tool result says 41%; the answer's 42% is close but not a rounding of it." */
+  sentence: string
+  /** The paths compared with: one, or two for a derived number. */
+  paths: string[]
+  /** How values were rewritten or the number was read: "0.41 as a percentage". */
+  notes: string[]
+}
+
+export function describe(m: Mark): Description {
+  const text = m.text.trim()
+  if (!m.match) return { sentence: "Nothing in the tool result to compare it with.", paths: [], notes: [] }
+
+  const value = shown(m)
+  const paths = [m.match.path || "the text"]
+  if (m.match.with) paths.push(m.match.with.path || "the text")
+
+  const notes: string[] = []
+  const how = rewritten(m.match)
+  if (how) notes.push(how)
+  if (m.ambiguous && m.other) notes.push(`read as ${m.value}; could also be ${m.other.value}`)
+  if (m.words) notes.push(`“${text}” read as ${shown({ ...m, match: { ...m.match, as: m.value } })}`)
+
+  return { sentence: sentence(m, text, value), paths, notes }
+}
+
+function sentence(m: Mark, text: string, value: string): string {
+  switch (m.status) {
+    case "found":
+      return `The tool result gives ${value}.`
+    case "weak":
+      return m.weak_because === "given by several values"
+        ? `Found, but ${m.places} values give it, so it proves little.`
+        : `Found, but it proves little: ${m.weak_because}.`
+    case "derived":
+      return `No single value gives it, but two do: ${m.match?.working} = ${value}.`
+    case "near":
+      return `Close to ${value}, but ${text} isn't a rounding of it.`
+    case "not_found":
+      return `Not in the tool result. The closest value is ${value}.`
+  }
+}

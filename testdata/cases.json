@@ -1938,6 +1938,95 @@
      "status": "found"
     }
    ]
+  },
+  {
+   "name": "dates: Tagalog",
+   "note": "ika-7 ng Enero is the 7th of January; the year comes from the same date.",
+   "answer": "Darating ang order sa ika-7 ng Enero 2026, simula 9:00, at ₱1,250 ang kabuuan.",
+   "sources": [
+    {
+     "name": "delivery",
+     "data": {
+      "delivery": {
+       "date": "2026-01-07",
+       "window_start": "09:00",
+       "total_php": 1250
+      }
+     }
+    }
+   ],
+   "expect": [
+    {
+     "text": "ika-7 ng Enero 2026",
+     "status": "found"
+    },
+    {
+     "text": "9:00",
+     "status": "found"
+    },
+    {
+     "text": "₱1,250",
+     "status": "found"
+    }
+   ]
+  },
+  {
+   "name": "dates: Thai Buddhist era",
+   "note": "Thai dates count years in the Buddhist era, 543 ahead: 2569 is 2026. The answer gives the 8th, a day late.",
+   "answer": "จัดส่งวันที่ 8 มกราคม 2569 เวลา 09:00 น.",
+   "sources": [
+    {
+     "name": "delivery",
+     "data": {
+      "delivery": {
+       "date": "2026-01-07",
+       "window_start": "09:00",
+       "total_php": 1250
+      }
+     }
+    }
+   ],
+   "expect": [
+    {
+     "text": "8 มกราคม 2569",
+     "status": "not_found"
+    },
+    {
+     "text": "09:00",
+     "status": "found"
+    }
+   ]
+  },
+  {
+   "name": "dates: Hindi, Japanese and Korean",
+   "note": "The same date in three scripts; a date without a year matches that day in any year.",
+   "answer": "डिलीवरी 7 जनवरी 2026 को, 1月7日に, 2026년 1월 7일에.",
+   "sources": [
+    {
+     "name": "delivery",
+     "data": {
+      "delivery": {
+       "date": "2026-01-07",
+       "window_start": "09:00",
+       "total_php": 1250
+      }
+     }
+    }
+   ],
+   "expect": [
+    {
+     "text": "7 जनवरी 2026",
+     "status": "found"
+    },
+    {
+     "text": "1月7日",
+     "status": "found"
+    },
+    {
+     "text": "2026년 1월 7일",
+     "status": "found"
+    }
+   ]
   }
  ]
 }

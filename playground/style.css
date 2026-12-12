@@ -99,6 +99,26 @@ h1 {
 }
 .sample-key { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 0; }
 
+/* Section headings, numbered as steps. */
+.step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 36px 0 14px;
+  font-size: 20px;
+  letter-spacing: -0.01em;
+}
+.step span {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  font-size: 15px;
+  color: var(--panel);
+  background: var(--ink);
+}
+
 .controls { display: flex; flex-wrap: wrap; gap: 16px; margin: 0 0 12px; }
 .controls label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--muted); }
 select, textarea {

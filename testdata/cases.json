@@ -2404,7 +2404,7 @@
   },
   {
    "name": "τ-bench: a sum worked out wrongly",
-   "note": "From a τ-bench airline conversation (MIT licence), trimmed; Claude 3.5 Sonnet. The answer writes out its sums. $171 × 2 is $342, not $402: miscalculated. $402 + $306 = $708 adds up, but $402 is wrong, so $708 doesn't trace.",
+   "note": "From a τ-bench airline conversation (MIT licence), trimmed; Claude 3.5 Sonnet. \"2 passengers\" and \"1 passenger\" are the sizes of the passenger lists. The answer writes out its sums. $171 × 2 is $342, not $402: miscalculated. $402 + $306 = $708 adds up, but $402 is wrong, so $708 doesn't trace.",
    "answer": "7WPL39 (DEN → DFW → EWR):\n- Price per passenger: $77 + $94 = $171\n- Total for 2 passengers: $171 × 2 = $402\n\n3EMQJ6 (ORD → ATL → SEA → JFK → ORD):\n- Price for 1 passenger: $89 + $65 + $58 + $94 = $306\n\nTotal cost for all upcoming flights: $402 + $306 = $708",
    "sources": [
     {
@@ -2414,6 +2414,16 @@
        {
         "reservation_id": "7WPL39",
         "cabin": "basic_economy",
+        "passengers": [
+         {
+          "first_name": "James",
+          "last_name": "Wilson"
+         },
+         {
+          "first_name": "Amelia",
+          "last_name": "Kim"
+         }
+        ],
         "flights": [
          {
           "origin": "DEN",
@@ -2432,6 +2442,12 @@
        {
         "reservation_id": "3EMQJ6",
         "cabin": "basic_economy",
+        "passengers": [
+         {
+          "first_name": "Amelia",
+          "last_name": "Kim"
+         }
+        ],
         "flights": [
          {
           "origin": "ORD",
@@ -2478,7 +2494,7 @@
     },
     {
      "text": "2",
-     "status": "not_found"
+     "status": "found"
     },
     {
      "text": "$171",
@@ -2494,7 +2510,7 @@
     },
     {
      "text": "1",
-     "status": "not_found"
+     "status": "found"
     },
     {
      "text": "$89",

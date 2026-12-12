@@ -14,6 +14,8 @@ Each number in the answer is marked:
 
 ![numcheck run on two real answers: in the first, 42% is marked near because the tool said 0.41; in the second, £0.47 is marked derived: the model worked it out as 1.43 kWh × 33p](docs/numcheck.gif)
 
+Try it in the browser: the [playground](https://devrei.github.io/numcheck/) checks an answer as you type, with the real examples below and answers in other languages.
+
 How each mark is decided, step by step, is in [doc.go](doc.go); each step has its own file.
 
 There is no AI judge: the same answer and tool results always give the same marks, and each mark says which value it came from.

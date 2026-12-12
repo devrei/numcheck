@@ -21,11 +21,13 @@
 //     day get Role Position and their ISO 8601 form ("4 p.m." is 16:00); tool results' ISO
 //     date-times ("2025-03-04T14:30:00Z") give a date and a time (positions.go). Dates with a
 //     month name in any language numcheck reads ("7 January 2015", "ika-7 ng Enero", "7 มกราคม
-//     2558") or written 2015年1月7日 are read too, with month names from Unicode CLDR (dates.go).
+//     2558") or written 2015年1月7日 or 令和7年1月7日 are read too, with month names from Unicode
+//     CLDR, and so are dates in numbers (dates.go).
 //
 //  2. Settle numbers that two languages read differently (decimal.go). "1,234" is 1234 in English
 //     and 1.234 in German. The answer's other numbers settle it when they can ("3,4" elsewhere means
 //     decimal commas); otherwise both readings go forward to step 4 and the one a source gives wins.
+//     Dates like 07/01/2015 (7 January, or 1 July in the US) are settled the same way (dates.go).
 //
 //  3. List the numbers in each tool result (source.go). Every number in the JSON, with its path
 //     ("shares.before"). JSON key names give units where they can: "price_p" holds pence,

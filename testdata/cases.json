@@ -140,7 +140,7 @@
   },
   {
    "name": "appliance-usage: dishwasher timing, correct shares",
-   "note": "A later answer to the same question. Every figure traces to the tool except £0.47, which the model worked out (1.43 kWh × 33p = 47.2p): a derived number, not in the tool result.",
+   "note": "A later answer to the same question. Every figure traces to the tool. £0.47 is derived: the model worked it out (1.43 kWh × 33p = 47.2p). Sunday's 1.422 kWh × 33p also rounds to £0.47, but the answer quotes 1.43 kWh and 33p, so those are the pair.",
    "answer": "The dishwasher uses about 1.43 kWh per cycle, and roughly 41 % of its uses start before 4 p.m., 32 % during the 4‑7 p.m. peak, and 26 % after 7 p.m.  \nBecause your tariff charges the same rate at every hour, running it earlier or later would not change its energy cost – the cost stays the same.  \nIf you wanted to avoid the 4‑7 p.m. peak, you could schedule it before 4 p.m. or after 7 p.m., but it would cost the same £0.47 per cycle (at 33 pence per kWh).",
    "sources": [
     {
@@ -287,7 +287,7 @@
     },
     {
      "text": "£0.47",
-     "status": "not_found"
+     "status": "derived"
     },
     {
      "text": "33 pence",
@@ -388,6 +388,70 @@
     {
      "text": "40p",
      "status": "found"
+    }
+   ]
+  },
+  {
+   "name": "derived: a share of an amount, a sum, a difference and a ratio",
+   "note": "Derived numbers come only from values whose units are known, and must round exactly.",
+   "answer": "Of its £120 a year, £30 falls in the peak. Washer and dryer together use 2.5 kWh; the dryer uses 0.5 kWh more. The washer uses 67% of what the dryer does.",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "cost_gbp": 120,
+      "share_in_peak": 0.25,
+      "washer_kwh": 1,
+      "dryer_kwh": 1.5
+     }
+    }
+   ],
+   "expect": [
+    {
+     "text": "£120",
+     "status": "found"
+    },
+    {
+     "text": "£30",
+     "status": "derived"
+    },
+    {
+     "text": "2.5 kWh",
+     "status": "derived"
+    },
+    {
+     "text": "0.5 kWh",
+     "status": "derived"
+    },
+    {
+     "text": "67%",
+     "status": "derived"
+    }
+   ]
+  },
+  {
+   "name": "derived: not from values of unknown units, nor from mismatched units",
+   "note": "7 and 0.6 have no unit, so 4.2 kWh is not derived from them; £3 is not kWh × kWh.",
+   "answer": "It used 4.2 kWh and cost £3.",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "hours": 7,
+      "rate": 0.6,
+      "a_kwh": 1.5,
+      "b_kwh": 2
+     }
+    }
+   ],
+   "expect": [
+    {
+     "text": "4.2 kWh",
+     "status": "not_found"
+    },
+    {
+     "text": "£3",
+     "status": "not_found"
     }
    ]
   }

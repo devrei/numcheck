@@ -13,6 +13,7 @@ type Status string
 const (
 	Found    Status = "found"     // a source value gives it, once rounded the way the answer rounds it
 	Near     Status = "near"      // within Tolerance of a source value, but not a rounding of it
+	Derived  Status = "derived"   // no source value gives it, but two of them do: 1.43 kWh × 33p
 	NotFound Status = "not_found" // nothing close; Match, if any, is the closest value
 )
 
@@ -34,7 +35,11 @@ type Mark struct {
 type Match struct {
 	Value
 	As  float64 `json:"as"`            // the source value in the answer's terms: 0.4127 as 41.27 for "41%"
-	How string  `json:"how,omitempty"` // the conversion used, if any: "as a percentage", "pence as pounds"
+	How string  `json:"how,omitempty"` // the conversion used, if any: "as a percentage", "pence as pounds"; for a derived number, the working: "1.43 kWh × 33p"
+
+	// For a derived number: the second value and how the two were combined (Value is the first).
+	Op   string `json:"op,omitempty"` // "×", "÷", "+", "−"
+	With *Value `json:"with,omitempty"`
 }
 
 // Check marks every number in answer against the numbers in sources.
@@ -45,8 +50,19 @@ func Check(answer string, sources []Source) []Mark {
 	}
 	numbers := Extract(answer)
 	marks := make([]Mark, len(numbers))
+	quoted := map[[2]string]bool{} // source values the answer quotes
 	for i, n := range numbers {
 		marks[i] = mark(n, values)
+		if m := marks[i].Match; marks[i].Status != NotFound && m != nil {
+			quoted[[2]string{m.Source, m.Path}] = true
+		}
+	}
+	for i, n := range numbers {
+		if marks[i].Status == NotFound {
+			if d := derive(n, values, quoted); d != nil {
+				marks[i].Status, marks[i].Match = Derived, d
+			}
+		}
 	}
 	return marks
 }
@@ -210,6 +226,13 @@ func (m Mark) Explain() string {
 	where := m.Match.Source
 	if m.Match.Path != "" {
 		where += ": " + m.Match.Path
+	}
+	if m.Status == Derived {
+		with := m.Match.With.Path
+		if m.Match.With.Source != m.Match.Source {
+			with = m.Match.With.Source + ": " + with
+		}
+		return fmt.Sprintf("%s derived: %s = %s (%s %s %s)", text, m.Match.How, format(m.Number, m.Match.As), where, m.Match.Op, with)
 	}
 	if m.Match.How != "" {
 		orig := m.Match.Text

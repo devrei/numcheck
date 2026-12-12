@@ -17,7 +17,9 @@
 //     Kind (plain, percent, money, time, date, multiple), unit ("kWh", "£", "p"), the decimals it shows, and
 //     whether it is hedged ("about 40%"). Numbers inside words or codes ("A4", "v1.2") are skipped.
 //     Codes with three or more digits ("A-1043", "SKU20417", "#1043") are read whole, with Role
-//     Identifier: they name something rather than count it (identifiers.go).
+//     Identifier: they name something rather than count it (identifiers.go). Dates and times of
+//     day get Role Position and their ISO 8601 form ("4 p.m." is 16:00); tool results' ISO
+//     date-times ("2025-03-04T14:30:00Z") give a date and a time (positions.go).
 //
 //  2. Settle numbers that two languages read differently (decimal.go). "1,234" is 1234 in English
 //     and 1.234 in German. The answer's other numbers settle it when they can ("3,4" elsewhere means
@@ -37,7 +39,8 @@
 //     Near when it is within Tolerance (5%, or 10% when hedged) but not a rounding;
 //     NotFound otherwise, naming the closest value.
 //     Identifiers are compared only with identifiers (and either values), as the same code with
-//     case and separators ignored; a code one typo away is Near.
+//     case and separators ignored; a code one typo away is Near. Dates must have the same ISO form;
+//     times the same minute, or be within TimeTolerance on the clock to be Near.
 //
 //  5. Mark weak matches (weak.go). A found number that carries no unit and is a single digit, or
 //     that several source values give, is marked Weak: it appears in the tool result, but that

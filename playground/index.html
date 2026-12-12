@@ -9,10 +9,29 @@
   <script type="module" src="app.js"></script>
 </head>
 <body>
-  <header>
-    <h1>numcheck <span>playground</span></h1>
-    <p>Checks every number in an AI answer against the tool result the model was given. No AI judge: the same answer and tool result always give the same marks. Everything runs in your browser; nothing is sent anywhere.</p>
-    <nav><a href="https://github.com/devrei/numcheck">GitHub</a> <a href="https://github.com/devrei/numcheck#readme">How it works</a></nav>
+  <header class="top">
+    <div class="bar">
+      <a class="brand" href="./" aria-label="numcheck playground">num<span>check</span></a>
+      <nav>
+        <a href="https://github.com/devrei/numcheck#readme">How it works</a>
+        <a href="https://github.com/devrei/numcheck">GitHub</a>
+      </nav>
+    </div>
+    <div class="hero">
+      <p class="eyebrow">Playground</p>
+      <h1>Does every number in the answer come from the tool?</h1>
+      <p class="lede">numcheck traces each number in an AI answer to the tool result the model was given, and marks what it can't find. No AI judge: the same answer and tool result always give the same marks. Everything runs in your browser; nothing is sent anywhere.</p>
+      <p class="sample" aria-label="An example of each mark">
+        Uses about <span class="num found">1.43 kWh</span> a cycle;
+        <span class="num near">42%</span> start before 4 p.m.;
+        <span class="num derived">£0.47</span> a use, or
+        <span class="num not_found">£412</span> a year.
+      </p>
+      <p class="sample-key">
+        <span class="pill found">found</span> <span class="pill near">near</span>
+        <span class="pill derived">derived</span> <span class="pill not_found">not found</span>
+      </p>
+    </div>
   </header>
 
   <main>
@@ -57,5 +76,6 @@
       </dl>
     </section>
   </main>
+
 </body>
 </html>

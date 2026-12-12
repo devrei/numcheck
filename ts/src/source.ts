@@ -96,10 +96,23 @@ export function isIDKey(key: string): boolean {
   return idKeyWords.has(last) || numberWords.has(last) && words.length > 1
 }
 
+/** Key words for an amount of money that don't say the currency: "price", "balance". A value
+ * under one is money in an unnamed currency, as schema.org's price is, whose currency is a
+ * separate property. "total" is left out: it counts things as often ("total_items"). */
+const moneyWords = new Set([
+  "price", "prices", "cost", "costs", "amount", "amounts",
+  "balance", "refund", "fee", "fees", "fare", "fares", "charge",
+])
+
+/** What the values under key are, given what its parent key says. A word naming a unit or
+ * currency wins ("price_eur", "cost_kwh"); a money word gives money in an unnamed currency, unless
+ * the parent already names one. */
 function keyHint(key: string, parent: Hint): Hint {
-  for (const token of key.toLowerCase().split(/[^a-z0-9]+/)) {
-    if (token !== "" && Object.hasOwn(keyHints, token)) return keyHints[token]
+  const tokens = key.toLowerCase().split(/[^a-z0-9]+/).filter((t) => t !== "")
+  for (const token of tokens) {
+    if (Object.hasOwn(keyHints, token)) return keyHints[token]
   }
+  if (parent.kind !== "money" && tokens.some((t) => moneyWords.has(t))) return { kind: "money", unit: "" }
   return parent
 }
 

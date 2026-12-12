@@ -2,7 +2,7 @@
 //
 // A number no source value gives may still come from two of them: 1.43 kWh × 33p = £0.47.
 // Two of a few hundred values combine into almost anything, so derive is strict:
-//   - only values whose source says what they are (pence, kWh, a share) take part;
+//   - only values whose source says what they are (pence, kWh, a share, a "price") take part;
 //   - only these combinations, whose units fit together:
 //     energy × price          → money   (1.43 kWh × 33p a kWh = 47.19p)
 //     share × anything        → that thing (0.25 × £120 = £30)
@@ -61,7 +61,7 @@ function valueQuantity(v: Value): Quantity | undefined {
 }
 
 function moneyQuantity(unit: string): Quantity | undefined {
-  if (unit === "") return undefined
+  if (unit === "") return { measure: moneyIn(""), factor: 1 } // a source's "price" that names no currency (source.ts)
   if (unit === "p") return { measure: moneyIn("£"), factor: 0.01 }
   return { measure: moneyIn(unit), factor: 1 }
 }
@@ -90,6 +90,9 @@ export function derive(n: Num, values: Value[], quoted: Set<string>): MatchState
   const ops: Operand[] = []
   for (const v of values) {
     const q = valueQuantity(v)
+    if (q && q.measure === moneyIn("") && isMoney(want.measure)) {
+      q.measure = want.measure // money in no named currency is taken to be the answer's
+    }
     if (q) ops.push({ v, q, base: v.value * q.factor })
   }
 

@@ -50,7 +50,7 @@ A derived number must come from two values whose units are known and fit togethe
 
 Signs count: `-5%`, `−£12.50`, `+5%`, "minus 3 kWh". An answer that writes a sign must match it, so `+5%` is not found against a source's −0.05. One that doesn't may match a negative value, as prose does ("use fell 5%"), and the note says the sign was dropped. `4-7 p.m.` is still a range, `10 − 3` a sum and `COVID-19` a name.
 
-A source ending in `.json` is read as JSON; anything else as text. Units are read from JSON key names (`price_p` is pence, `cost_gbp` pounds, `wh_by_hour` watt-hours, `share_of_uses` a fraction that may be written as a percentage), so a number is only compared with values of the same kind.
+A source ending in `.json` is read as JSON; anything else as text. Units are read from JSON key names (`price_p` is pence, `cost_gbp` pounds, `wh_by_hour` watt-hours, `share_of_uses` a fraction that may be written as a percentage, and `price`, `amount` or `balance` money in a currency the source doesn't name), so a number is only compared with values of the same kind.
 
 The example is real: a tool result from [appliance-usage](https://github.com/devrei/appliance-usage) and two answers a local model gave to it. The first says 42% where the tool said 0.41; the second works out £0.47 itself, which numcheck finds as 1.43 kWh × 33p.
 

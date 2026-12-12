@@ -98,7 +98,7 @@ func candidates(n Number, v Value) []candidate {
 	case Money:
 		switch {
 		case v.Kind != Money:
-		case v.Unit == n.Unit:
+		case v.Unit == n.Unit || v.Unit == "": // "" is money in a currency the source doesn't name
 			return same
 		case v.Unit == "p":
 			return []candidate{{v.Value / 100, PenceAsPounds, typed}}

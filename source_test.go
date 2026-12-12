@@ -34,11 +34,13 @@ func TestValues(t *testing.T) {
 	}
 
 	var hinted any
-	json.Unmarshal([]byte(`{"price_p":33,"whole_year":{"cost_gbp":166.7},"per_use_kwh":{"typical":1.43},"average_day_wh_by_hour":[10.1],"home":2}`), &hinted)
+	json.Unmarshal([]byte(`{"price_p":33,"whole_year":{"cost_gbp":166.7},"per_use_kwh":{"typical":1.43},"average_day_wh_by_hour":[10.1],"home":2,"item":{"price":12.5},"gbp_costs":{"fee":2},"total_kwh":3,"balance":62,"prices":{"economy":130}}`), &hinted)
 	for _, v := range (Source{Name: "t", Data: hinted}).Values() {
 		want := map[string]string{
 			"price_p": "money p", "whole_year.cost_gbp": "money £", "per_use_kwh.typical": "plain kWh",
 			"average_day_wh_by_hour[0]": "plain Wh", "home": "plain ",
+			"item.price": "money ", "gbp_costs.fee": "money £", "total_kwh": "plain kWh", "balance": "money ",
+			"prices.economy": "money ",
 		}[v.Path]
 		if got := string(v.Kind) + " " + v.Unit; got != want {
 			t.Errorf("%s: got %q, want %q", v.Path, got, want)

@@ -67,7 +67,7 @@ export function candidates(n: Num, v: Value): Candidate[] {
       break
     case "money":
       if (v.kind !== "money") break
-      if (v.unit === n.unit) return same
+      if (v.unit === n.unit || v.unit === "") return same // "" is money in a currency the source doesn't name
       if (v.unit === "p") return [{ as: v.value / 100, how: "pence as pounds", fit: typed }]
       if (n.unit === "p") return [{ as: v.value * 100, how: "pounds as pence", fit: typed }]
       break

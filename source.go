@@ -114,12 +114,31 @@ func init() {
 	}
 }
 
+// moneyWords are key words for an amount of money that don't say the currency: "price",
+// "balance". A value under one is money in an unnamed currency, as schema.org's price is, whose
+// currency is a separate property. "total" is left out: it counts things as often ("total_items").
+var moneyWords = map[string]bool{
+	"price": true, "prices": true, "cost": true, "costs": true, "amount": true, "amounts": true,
+	"balance": true, "refund": true, "fee": true, "fees": true, "fare": true, "fares": true, "charge": true,
+}
+
+// keyHint says what the values under key are, given what its parent key says. A word naming a
+// unit or currency wins ("price_eur", "cost_kwh"); a money word gives money in an unnamed currency,
+// unless the parent already names one.
 func keyHint(key string, parent hint) hint {
-	for _, tok := range strings.FieldsFunc(strings.ToLower(key), func(r rune) bool {
+	toks := strings.FieldsFunc(strings.ToLower(key), func(r rune) bool {
 		return !(r >= 'a' && r <= 'z' || r >= '0' && r <= '9')
-	}) {
+	})
+	for _, tok := range toks {
 		if h, ok := keyHints[tok]; ok {
 			return h
+		}
+	}
+	if parent.kind != Money {
+		for _, tok := range toks {
+			if moneyWords[tok] {
+				return hint{Money, ""}
+			}
 		}
 	}
 	return parent

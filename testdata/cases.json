@@ -2070,6 +2070,57 @@
      "status": "found"
     }
    ]
+  },
+  {
+   "name": "τ-bench: price difference",
+   "note": "From a τ-bench retail conversation (MIT licence), trimmed. The tool results give prices with no currency, so they are money in an unnamed currency; the difference is worked out from the two. The list's \"1.\" \"2.\" are not numbers.",
+   "answer": "Here are the details:\n\n1. Current laptop: $2291.87\n2. New laptop (item 3265035808): $2459.74\n\nThe difference is $167.87, charged to your PayPal account.",
+   "sources": [
+    {
+     "name": "get_order_details",
+     "data": {
+      "order_id": "#W5166363",
+      "items": [
+       {
+        "name": "Laptop",
+        "item_id": "3334537816",
+        "price": 2291.87
+       }
+      ]
+     }
+    },
+    {
+     "name": "get_product_details",
+     "data": {
+      "name": "Laptop",
+      "variants": {
+       "3265035808": {
+        "item_id": "3265035808",
+        "price": 2459.74,
+        "available": true
+       }
+      }
+     }
+    }
+   ],
+   "expect": [
+    {
+     "text": "$2291.87",
+     "status": "found"
+    },
+    {
+     "text": "3265035808",
+     "status": "found"
+    },
+    {
+     "text": "$2459.74",
+     "status": "found"
+    },
+    {
+     "text": "$167.87",
+     "status": "derived"
+    }
+   ]
   }
  ]
 }

@@ -6,7 +6,7 @@ import "math"
 //
 // A number no source value gives may still come from two of them: 1.43 kWh × 33p = £0.47.
 // Two of a few hundred values combine into almost anything, so derive is strict:
-//   - only values whose source says what they are (pence, kWh, a share) take part;
+//   - only values whose source says what they are (pence, kWh, a share, a "price") take part;
 //   - only these combinations, whose units fit together:
 //     energy × price          → money   (1.43 kWh × 33p a kWh = 47.19p)
 //     share × anything        → that thing (0.25 × £120 = £30)
@@ -82,7 +82,7 @@ func valueQuantity(v Value) (q quantity, ok bool) {
 func moneyQuantity(unit string) (quantity, bool) {
 	switch unit {
 	case "":
-		return quantity{}, false
+		return quantity{moneyIn(""), 1}, true // a source's "price" that names no currency (source.go)
 	case "p":
 		return quantity{moneyIn("£"), 0.01}, true
 	}
@@ -119,6 +119,9 @@ func derive(n Number, values []Value, quoted map[ValueKey]bool) *Match {
 	var ops []operand
 	for _, v := range values {
 		if q, ok := valueQuantity(v); ok {
+			if q.measure == moneyIn("") && want.measure.isMoney() {
+				q.measure = want.measure // money in no named currency is taken to be the answer's
+			}
 			ops = append(ops, operand{v, q, v.Value * q.factor})
 		}
 	}

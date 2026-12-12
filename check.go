@@ -86,13 +86,17 @@ func CheckWith(answer string, sources []Source, opts Options) []Mark {
 
 	// Step 6: numbers not found may be worked out from two values, or be the sum of several the
 	// answer quotes. Values the answer quotes elsewhere are preferred, so collect those first (weak
-	// numbers don't count as quotes).
-	quoted := quotedValues(marks)
+	// numbers don't count as quotes). A near number may be a value got slightly wrong, so it is
+	// worked out only from values the answer quotes: "$327 ($198 + $129)" beside a $330 fare.
+	quoted := quotedValues(marks, -1)
 	for i := range marks {
-		if marks[i].Status == NotFound {
+		switch marks[i].Status {
+		case NotFound:
 			marks[i] = deriveMark(marks[i], values, quoted)
+		case Near:
+			marks[i] = deriveNear(marks, i, values)
 		}
-		if marks[i].Status == NotFound {
+		if marks[i].Status == NotFound || marks[i].Status == Near {
 			if s := sumOfQuoted(marks[i].Number, marks, i); s != nil {
 				marks[i] = Mark{Number: marks[i].Number, Status: Derived, Match: s, Ambiguous: marks[i].Ambiguous}
 			}
@@ -136,11 +140,23 @@ func deriveMark(m Mark, values []Value, quoted map[ValueKey]bool) Mark {
 	return m
 }
 
-// quotedValues are the source values the answer's found or near numbers came from.
-func quotedValues(marks []Mark) map[ValueKey]bool {
+// deriveNear works out the near number marks[i] from two values other numbers in the answer
+// quote, or leaves it near.
+func deriveNear(marks []Mark, i int, values []Value) Mark {
+	others := quotedValues(marks, i)
+	d := deriveMark(marks[i], values, others)
+	if d.Status != Derived || !others[d.Match.Key()] || !others[d.Match.With.Key()] {
+		return marks[i]
+	}
+	return d
+}
+
+// quotedValues are the source values the answer's found or near numbers came from, leaving out
+// marks[skip].
+func quotedValues(marks []Mark, skip int) map[ValueKey]bool {
 	quoted := map[ValueKey]bool{}
-	for _, m := range marks {
-		if (m.Status == Found || m.Status == Near) && m.Match != nil {
+	for i, m := range marks {
+		if i != skip && (m.Status == Found || m.Status == Near) && m.Match != nil {
 			quoted[m.Match.Key()] = true
 		}
 	}

@@ -2286,6 +2286,54 @@
      "status": "found"
     }
    ]
+  },
+  {
+   "name": "τ-bench: a total next to a near fare",
+   "note": "Based on a τ-bench airline conversation (MIT licence), trimmed; the flight numbers and the second sentence are made up. $314 is within reach of the $315 business fare, but the answer adds up two fares it quotes, so it is worked out. A near number is worked out only from values the answer quotes: $316 stays near.",
+   "answer": "Total Economy Price: $314 ($137 + $177). Business would be $316.",
+   "sources": [
+    {
+     "name": "search_onestop_flight",
+     "data": [
+      [
+       {
+        "flight_number": "HAT101",
+        "prices": {
+         "basic_economy": 95,
+         "economy": 137,
+         "business": 315
+        }
+       },
+       {
+        "flight_number": "HAT202",
+        "prices": {
+         "basic_economy": 120,
+         "economy": 177,
+         "business": 402
+        }
+       }
+      ]
+     ]
+    }
+   ],
+   "expect": [
+    {
+     "text": "$314",
+     "status": "derived"
+    },
+    {
+     "text": "$137",
+     "status": "found"
+    },
+    {
+     "text": "$177",
+     "status": "found"
+    },
+    {
+     "text": "$316",
+     "status": "near"
+    }
+   ]
   }
  ]
 }

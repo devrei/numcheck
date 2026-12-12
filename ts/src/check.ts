@@ -148,11 +148,13 @@ export function checkStates(answer: string, sources: Source[], options: Options 
 
   // Step 6: numbers not found may be worked out from two values, or be the sum of several the
   // answer quotes. Values the answer quotes elsewhere are preferred, so collect those first (weak
-  // numbers don't count as quotes).
-  const quoted = quotedValues(marks)
+  // numbers don't count as quotes). A near number may be a value got slightly wrong, so it is
+  // worked out only from values the answer quotes: "$327 ($198 + $129)" beside a $330 fare.
+  const quoted = quotedValues(marks, -1)
   marks.forEach((m, i) => {
     if (m.status === "not_found") marks[i] = deriveMark(m, values, quoted)
-    if (marks[i].status === "not_found") {
+    else if (m.status === "near") marks[i] = deriveNear(marks, i, values)
+    if (marks[i].status === "not_found" || marks[i].status === "near") {
       const s = sumOfQuoted(marks[i], marks, i)
       if (s) marks[i] = { ...marks[i], status: "derived", match: s }
     }
@@ -185,12 +187,21 @@ function deriveMark(m: MarkState, values: Value[], quoted: Set<string>): MarkSta
   return m
 }
 
-/** The source values the answer's found or near numbers came from. */
-function quotedValues(marks: MarkState[]): Set<string> {
+/** Works out the near number marks[i] from two values other numbers in the answer quote, or leaves
+ * it near. */
+function deriveNear(marks: MarkState[], i: number, values: Value[]): MarkState {
+  const others = quotedValues(marks, i)
+  const d = deriveMark(marks[i], values, others)
+  if (d.status !== "derived" || !others.has(valueKey(d.match!)) || !others.has(valueKey(d.match!.with!))) return marks[i]
+  return d
+}
+
+/** The source values the answer's found or near numbers came from, leaving out marks[skip]. */
+function quotedValues(marks: MarkState[], skip: number): Set<string> {
   const quoted = new Set<string>()
-  for (const m of marks) {
-    if ((m.status === "found" || m.status === "near") && m.match) quoted.add(valueKey(m.match))
-  }
+  marks.forEach((m, i) => {
+    if (i !== skip && (m.status === "found" || m.status === "near") && m.match) quoted.add(valueKey(m.match))
+  })
   return quoted
 }
 

@@ -1780,6 +1780,125 @@
      "status": "not_found"
     }
    ]
+  },
+  {
+   "name": "identifiers: order codes are compared as codes",
+   "note": "A-1043 names an order, so it matches only the same code; A-1045 is one character off A-1043 and A-1044, so near. The 3 matches the item count, but a single digit proves little.",
+   "answer": "Order A-1043 has 3 items costing £42.50; order A-1045 is still open.",
+   "sources": [
+    {
+     "name": "orders",
+     "data": {
+      "orders": [
+       {
+        "id": "A-1043",
+        "items": 3,
+        "total_gbp": 42.5
+       },
+       {
+        "id": "A-1044",
+        "items": 1,
+        "total_gbp": 12
+       }
+      ]
+     }
+    }
+   ],
+   "expect": [
+    {
+     "text": "A-1043",
+     "status": "found"
+    },
+    {
+     "text": "3",
+     "status": "weak"
+    },
+    {
+     "text": "£42.50",
+     "status": "found"
+    },
+    {
+     "text": "A-1045",
+     "status": "near"
+    }
+   ]
+  },
+  {
+   "name": "identifiers: a SKU's digits are not a stock count",
+   "note": "20417 appears only inside the code SKU-20417, so it does not confirm '20417 units'.",
+   "answer": "Only 20417 units are left at £19.99.",
+   "sources": [
+    {
+     "name": "product",
+     "data": {
+      "sku": "SKU-20417",
+      "price_gbp": 19.99,
+      "stock": 12
+     }
+    }
+   ],
+   "expect": [
+    {
+     "text": "20417",
+     "status": "not_found"
+    },
+    {
+     "text": "£19.99",
+     "status": "found"
+    }
+   ]
+  },
+  {
+   "name": "identifiers: a number under an id key",
+   "note": "order_id says 1043 names the order, so '#1043' is found as an identifier, never as a quantity.",
+   "answer": "Order #1043 has 2 items.",
+   "sources": [
+    {
+     "name": "order",
+     "data": {
+      "order_id": 1043,
+      "items": 2
+     }
+    }
+   ],
+   "expect": [
+    {
+     "text": "#1043",
+     "status": "found"
+    },
+    {
+     "text": "2",
+     "status": "weak"
+    }
+   ]
+  },
+  {
+   "name": "identifiers: a number in a string may be either",
+   "note": "101 in 'Room 101' may name the room or count something, so it is compared both ways.",
+   "answer": "Room 101 has 2 beds.",
+   "sources": [
+    {
+     "name": "rooms",
+     "data": {
+      "rooms": [
+       {
+        "name": "Room 101",
+        "beds": 2
+       }
+      ]
+     }
+    }
+   ],
+   "expect": [
+    {
+     "text": "101",
+     "status": "found"
+    },
+    {
+     "text": "2",
+     "status": "weak"
+    }
+   ]
   }
  ]
 }

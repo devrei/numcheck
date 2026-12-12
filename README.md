@@ -35,13 +35,17 @@ A source ending in `.json` is read as JSON; anything else as text. Units are rea
 
 The example is real: a tool result from [appliance-usage](https://github.com/devrei/appliance-usage) and two answers a local model gave to it. The first says 42% where the tool said 0.41; the second works out £0.47 itself, which numcheck finds as 1.43 kWh × 33p.
 
-## Number formats
+## Languages and scripts
 
-Answers don't always come in English, so numcheck reads:
+Answers don't always come in English. numcheck reads:
 
-- decimal commas and other thousands separators: `1,5`, `1.234,56`, `1 234,56` (no-break space), `1'234.56`, Indian `1,00,000`
-- currency symbols and ISO codes before or after the number: `£12`, `12,50 €`, `₱1,250`, `12,000원`, `₹`, `¥`, `R$`, `EUR 12`, `12 USD`
-- a percent sign before the number, as in Turkish: `%41`
+- **digits in any script**: Arabic `٤١`, Persian and Urdu `۴۱`, Devanagari `४१`, Bengali, Tamil, Telugu and the other Indian scripts, Thai, Lao, Khmer, Myanmar, Tibetan, full-width `４１`; Unicode marks every decimal digit, so no script needs listing
+- **separators**: decimal commas (`1,5`), points, spaces (no-break, or plain where it can only mean thousands: `1 234 567`, `1 234,5`, `1 500 ₽`), apostrophes (`1'234.56`), Indian grouping (`1,00,000`), Arabic `٫ ٬`
+- **large-number words and units**: million, Mio., milliard, mil millones, млн, juta, triệu, lakh, crore, लाख, 만, 억, 万, 亿, 億, and compounds like `1만 2천원` or `1億2000万円`; `3.5만` is checked to the nearest thousand, as written
+- **about 40 currencies** by symbol, ISO code or word, before or after the number: `£`, `12,50 €`, `₱`, `₩`, `円`, `元`, `₹`, `₽`, `zł`, `Kč`, `kr`, `Rp`, `RM`, `CHF`, `EUR 12`...
+- **percent, hedge and clock words**: Prozent, pour cent, процентов, persen, درصد, प्रतिशत, 퍼센트; etwa, environ, около, mga, 약, 約, लगभग, حوالي; 16 Uhr, 16h30, 午後4時, 오후 4시
+
+`testdata/cases.json` has an answer in each of 44 languages: English, German, French, Spanish, Portuguese, Italian, Dutch, Swedish, Norwegian, Danish, Finnish, Polish, Czech, Slovak, Hungarian, Romanian, Bulgarian, Russian, Ukrainian, Serbian, Croatian, Greek, Turkish, Arabic, Persian, Hebrew, Hindi, Marathi, Bengali, Urdu, Tamil, Telugu, Thai, Vietnamese, Indonesian, Malay, Filipino, Swahili, Chinese (Simplified and Traditional), Japanese, Korean, Kazakh and Georgian.
 
 `1,234` is 1234 in English and 1.234 in German. numcheck settles it from the answer's other numbers (`3,4` elsewhere means decimal commas), and when nothing settles it, reads it both ways and keeps the reading a source gives, noting which. A model may answer in a language nobody expected, so this is the default; `-decimal point` or `-decimal comma` (`Options.Decimal` in Go) fixes it instead.
 
@@ -65,7 +69,7 @@ numcheck checks that numbers trace to the tool results. It does not check that t
 - **Units are guessed from key names.** `price_p`, `cost_gbp`, `wh_by_hour`, `share_of_uses` are understood; other naming is matched more loosely. `price_p` is read as pence, not pence per kWh.
 - **Derived numbers use two values** and the combinations listed in [derive.go](derive.go). A figure worked out from three values (washer ÷ (washer + dryer)) is not found.
 - **Rounding must be right to be found.** 26% against a source's 26.58% is near, not found, because 26.58 rounds to 27.
-- **Formats not read yet:** number words ("a third", "twice"), large-number units (만, 억, 万, lakh, crore), `1.2k` and `£1.5m`, negative numbers (the sign is dropped), thousands grouped by an ordinary space, digits other than 0-9 (`４１`, `٤١`), and dates other than `2015-01-07`. Hedges ("about", "roughly") are recognised in English only.
+- **Formats not read yet:** number words ("a third", "twice", "forty-one"), numbers written in Chinese or Japanese numerals (四十一), negative numbers (the sign is dropped), and dates other than `2015-01-07`. Word lists (hedges, percent, clock, currency and large-number words) cover the main languages, not all: Arabic `ريال` and Persian `دلار`, for instance, are not yet read as currencies.
 - **No exchange rates.** £ and € amounts are never compared with each other; `¥` is read as yen.
 
 ## Licence

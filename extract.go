@@ -78,13 +78,12 @@ var (
 	numRe  = regexp.MustCompile(
 		`(?:(?P<cur>` + symbols + `|` + codes + ` ?)|(?P<pct>%))?` + // currency or percent before
 			`(?P<num>` + digits + `)` +
-			`(?::(?P<min>\d{2}))?` + // minutes, for "16:00"
+			`(?:[:h](?P<min>\d{2}))?` + // minutes: "16:00", French "16h30"
 			`(?:` + sp + `(?P<scale>` + scalePattern + `))?` + // "million", "lakh", "만" (scale.go)
-			`(?:` + sp + `(?P<unit>%|percent\b|a\.m\.|p\.m\.|am\b|pm\b|kWh\b|Wh\b|kW\b|W\b|pence\b|p\b|` + symbols + `|` + codes + `\b|원|円|元))?`)
+			`(?:` + sp + `(?P<unit>%|` + alternation(percentWords) + `|` + alternation(clockWords) + `|a\.m\.|p\.m\.|am\b|pm\b|kWh\b|Wh\b|kW\b|W\b|pence\b|p\b|` + symbols + `|` + codes + `\b|원|円|元))?`)
 	// A range dash between two numbers: "4-7 p.m.", "4‑7" (U+2011), "4–7".
-	rangeRe  = regexp.MustCompile(`^` + sp + `[-\x{2010}\x{2011}\x{2013}\x{2014}]` + sp + `$`)
-	approxRe = regexp.MustCompile(`(?i)(?:about|around|roughly|approximately|nearly|almost|some|~|≈)\s*$`)
-	group    = func(name string) int { return numRe.SubexpIndex(name) }
+	rangeRe = regexp.MustCompile(`^` + sp + `[-\x{2010}\x{2011}\x{2013}\x{2014}]` + sp + `$`)
+	group   = func(name string) int { return numRe.SubexpIndex(name) }
 )
 
 // Extract finds the numbers in text, in order. A number like "1,234" that could be read two ways
@@ -149,8 +148,15 @@ func extractASCII(text string) []Number {
 		switch {
 		case cur != "":
 			n.Kind, n.Unit = Money, currencies[cur]
-		case pct != "" || unit == "%" || unit == "percent":
+		case pct != "" || unit == "%" || isPercentWord(unit) || percentBeforeRe.MatchString(text[:start]):
 			n.Kind = Percent
+		case isClockWord(unit) && hoursNotClock(unit, text[end:]):
+			n.Unit = "h" // "3시간": three hours, not three o'clock
+		case isClockWord(unit):
+			n.Kind = Time
+			if afternoonBeforeRe.MatchString(text[:start]) {
+				n.Value = clockHour(n.Value, "p.m.") // "오후 4시"
+			}
 		case unit == "p" || unit == "pence":
 			n.Kind, n.Unit = Money, "p"
 		case currencies[unit] != "":
@@ -181,7 +187,7 @@ func extractASCII(text string) []Number {
 			n.Value += float64(mins) / 60
 			n.Other = nil
 		}
-		n.Approx = approxRe.MatchString(text[:start])
+		n.Approx = hedged(text[:start], text[end:])
 		out = append(out, n)
 	}
 

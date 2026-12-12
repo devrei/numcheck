@@ -4,6 +4,7 @@ import { currencyAfter, currencyAfterPattern, currencyBefore, currencyBeforePatt
 import type { DecimalMark, Reading } from "./decimal.ts"
 import { setDigits } from "./decimal.ts"
 import { timesUnit, timesWords, withoutOverlaps, wordNumbers } from "./fractions.ts"
+import { listMarkers } from "./markdown.ts"
 import { normalize } from "./normalize.ts"
 import { mergeUnitParts, scaleOf, scalePattern } from "./scale.ts"
 import type { Role } from "./identifiers.ts"
@@ -144,6 +145,7 @@ export function extractNumbers(text: string): Num[] {
 function extractASCII(text: string): Num[] {
   // "2015-01-07", "2015-01-07T16:00:00Z", "14:30:15" (positions.ts)
   let { ns: out, taken } = isoPositions(text)
+  taken.push(...listMarkers(text)) // "1." "2." in a numbered list (markdown.ts)
 
   for (const found of text.matchAll(numRe)) {
     const m = readingAt(text, found.index)

@@ -22,7 +22,8 @@
 //     date-times ("2025-03-04T14:30:00Z") give a date and a time (positions.go). Dates with a
 //     month name in any language numcheck reads ("7 January 2015", "ika-7 ng Enero", "7 มกราคม
 //     2558") or written 2015年1月7日 or 令和7年1月7日 are read too, with month names from Unicode
-//     CLDR, and so are dates in numbers (dates.go).
+//     CLDR, and so are dates in numbers (dates.go). A numbered list's "1." "2." count the list,
+//     not anything in the tool result, and are skipped (markdown.go).
 //
 //  2. Settle numbers that two languages read differently (decimal.go). "1,234" is 1234 in English
 //     and 1.234 in German. The answer's other numbers settle it when they can ("3,4" elsewhere means

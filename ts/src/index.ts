@@ -7,7 +7,8 @@
 //  1. Find the numbers in the answer (extract.ts), in any script's digits (normalize.ts), Chinese
 //     and Japanese numerals (numerals.ts), large-number words and units (scale.ts), fractions and
 //     multiples (fractions.ts) and signs (sign.ts), with hedge, percent and clock words in many
-//     languages (words.ts) and about 40 currencies (currency.ts).
+//     languages (words.ts) and about 40 currencies (currency.ts), skipping a numbered list's
+//     "1." "2." (markdown.ts).
 //  2. Settle numbers like "1,234" that two languages read differently (decimal.ts).
 //  3. List the numbers in each tool result, reading units from JSON key names (source.ts).
 //  4. Compare each number with every source value (convert.ts, match.ts): found, near or not found.

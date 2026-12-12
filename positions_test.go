@@ -51,3 +51,27 @@ func TestDateMatchesByISO(t *testing.T) {
 		}
 	}
 }
+
+func TestCompareTime(t *testing.T) {
+	src := []Source{{Name: "s", Data: map[string]any{"start": "2025-03-04T23:55:20Z"}}}
+	for answer, want := range map[string]Status{
+		"at 23:55":        Found,
+		"at 23:55:20":     Found,
+		"at 23:55:40":     Near,     // a second answer shows seconds: 20 s off is near
+		"at 00:05":        Near,     // ten minutes, across midnight
+		"at 00:20":        NotFound, // 25 minutes
+		"at around 00:20": Near,     // hedged: within half an hour
+		"at 11:55 p.m.":   Found,
+		"at 23:00":        NotFound,
+	} {
+		var got []Status
+		for _, m := range Check(answer, src) {
+			if m.Kind == Time {
+				got = append(got, m.Status)
+			}
+		}
+		if len(got) != 1 || got[0] != want {
+			t.Errorf("%q: got %v, want %s", answer, got, want)
+		}
+	}
+}

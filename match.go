@@ -3,6 +3,7 @@ package numcheck
 import (
 	"math"
 	"strconv"
+	"time"
 )
 
 // Step 4b: compare an answer's number with every source value, and keep the best match.
@@ -20,6 +21,13 @@ import (
 const (
 	Tolerance       = 0.05 // 5%
 	ApproxTolerance = 0.10 // 10%, for a hedged number ("about 40%")
+)
+
+// How far a time of day may be from a source's and still be Near. A position has no size to take a
+// share of, so this is a distance on the clock, measured either way round midnight.
+const (
+	TimeTolerance       = 15 * time.Minute
+	ApproxTimeTolerance = 30 * time.Minute // for a hedged time ("around 4 p.m.")
 )
 
 // rank orders statuses for choosing between matches: a found match beats a near one.
@@ -164,6 +172,9 @@ func markDate(n Number, values []Value) Mark {
 // compare says whether as, rounded to the answer's decimals, gives the answer's number; if not,
 // whether it is near; and how far apart they are.
 func compare(n Number, as float64) (Status, gap) {
+	if n.Kind == Time {
+		return compareTime(n, as)
+	}
 	g := math.Abs(n.Value - as)
 	switch {
 	case as != 0:
@@ -178,9 +189,6 @@ func compare(n Number, as float64) (Status, gap) {
 	if n.Scale > 0 {
 		step *= n.Scale
 	}
-	if n.Kind == Time {
-		step = 1.0 / 60
-	}
 	if math.Abs(math.Round(as/step)-n.Value/step) < 1e-6 {
 		return Found, gap(g)
 	}
@@ -193,6 +201,35 @@ func compare(n Number, as float64) (Status, gap) {
 		return Near, gap(g)
 	}
 	return NotFound, gap(g)
+}
+
+// compareTime compares a time of day with as, an hour of the day (14.5 is 14:30): found when as,
+// rounded to the minute (to the second when the answer shows seconds), is the answer's time; near
+// within TimeTolerance. The gap is the distance on the clock as a share of a day.
+func compareTime(n Number, as float64) (Status, gap) {
+	step := 1.0 / 60
+	if len(n.ISO) == len("14:30:15") {
+		step = 1.0 / 3600
+	}
+	g := clockDistance(n.Value, as)
+	if clockDistance(n.Value, math.Round(as/step)*step) < 1e-6 {
+		return Found, gap(g / 24)
+	}
+	tol := TimeTolerance
+	if n.Approx {
+		tol = ApproxTimeTolerance
+	}
+	if g <= tol.Hours()+1e-9 {
+		return Near, gap(g / 24)
+	}
+	return NotFound, gap(g / 24)
+}
+
+// clockDistance is how many hours apart two hours of the day are, either way round midnight:
+// 23:50 and 00:05 are a quarter of an hour apart.
+func clockDistance(a, b float64) float64 {
+	d := math.Mod(math.Abs(a-b), 24)
+	return math.Min(d, 24-d)
 }
 
 // better says whether a new match beats the best so far. In order:

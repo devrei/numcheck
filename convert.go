@@ -30,11 +30,20 @@ const (
 	KWAsW         Conversion = "kW as W"
 )
 
+// fit is how well a value's kind suits the answer's number, for ranking matches (better, match.go).
+type fit int
+
+const (
+	unitDropped fit = iota // the source gives a unit the answer leaves off: 3 kWh for "3 times"
+	untyped                // the source doesn't say what the value is
+	typed                  // the source says what the value is, and it is what the answer writes
+)
+
 // candidate is one way a source value may appear in the answer.
 type candidate struct {
-	as    float64    // the value in the answer's terms
-	how   Conversion // how it got there
-	typed bool       // the source says what the value is, and it fits how the answer writes its number
+	as  float64    // the value in the answer's terms
+	how Conversion // how it got there
+	fit fit
 }
 
 // unitScales are the conversions between the energy and power units the answer may use.
@@ -55,14 +64,14 @@ func candidates(n Number, v Value) []candidate {
 	if !v.hasKnownUnit() {
 		return untypedCandidates(n, v)
 	}
-	same := []candidate{{v.Value, NoConversion, true}}
+	same := []candidate{{v.Value, NoConversion, typed}}
 	switch n.Kind {
 	case Percent:
 		switch v.Kind {
 		case Percent:
 			return same
 		case Share:
-			return []candidate{{v.Value * 100, AsPercentage, true}}
+			return []candidate{{v.Value * 100, AsPercentage, typed}}
 		}
 	case Money:
 		switch {
@@ -70,9 +79,9 @@ func candidates(n Number, v Value) []candidate {
 		case v.Unit == n.Unit:
 			return same
 		case v.Unit == "p":
-			return []candidate{{v.Value / 100, PenceAsPounds, true}}
+			return []candidate{{v.Value / 100, PenceAsPounds, typed}}
 		case n.Unit == "p":
-			return []candidate{{v.Value * 100, PoundsAsPence, true}}
+			return []candidate{{v.Value * 100, PoundsAsPence, typed}}
 		}
 	case Time:
 		if v.Kind == Time {
@@ -83,7 +92,7 @@ func candidates(n Number, v Value) []candidate {
 		case v.Kind == Percent || v.Kind == Money || v.Kind == Time:
 			return same // "33" may be 33p written without its unit
 		case n.Unit == "" && v.Kind == Plain:
-			return []candidate{{v.Value, NoConversion, false}} // a bare number says nothing about its unit
+			return []candidate{{v.Value, NoConversion, unitDropped}} // "3" may be 3 kWh written without its unit
 		case n.Unit == "":
 			return nil // a share (0.41) is not written as a bare 0.41 in prose
 		}
@@ -91,7 +100,7 @@ func candidates(n Number, v Value) []candidate {
 			return same
 		}
 		if s, ok := unitScales[[2]string{v.Unit, n.Unit}]; ok {
-			return []candidate{{v.Value * s.factor, s.how, true}}
+			return []candidate{{v.Value * s.factor, s.how, typed}}
 		}
 	}
 	return nil
@@ -100,28 +109,28 @@ func candidates(n Number, v Value) []candidate {
 // untypedCandidates: a value nothing describes may be the number as it is, or in the usual
 // rewritings for the way the answer writes its number.
 func untypedCandidates(n Number, v Value) []candidate {
-	as := []candidate{{v.Value, NoConversion, false}}
+	as := []candidate{{v.Value, NoConversion, untyped}}
 	switch n.Kind {
 	case Percent:
 		if math.Abs(v.Value) <= 1 {
-			as = append(as, candidate{v.Value * 100, AsPercentage, false})
+			as = append(as, candidate{v.Value * 100, AsPercentage, untyped})
 		}
 	case Money:
 		if n.Unit == "p" {
-			as = append(as, candidate{v.Value * 100, PoundsAsPence, false})
+			as = append(as, candidate{v.Value * 100, PoundsAsPence, untyped})
 		} else {
-			as = append(as, candidate{v.Value / 100, PenceAsPounds, false})
+			as = append(as, candidate{v.Value / 100, PenceAsPounds, untyped})
 		}
 	case Plain:
 		switch n.Unit {
 		case "kWh":
-			as = append(as, candidate{v.Value / 1000, WhAsKWh, false})
+			as = append(as, candidate{v.Value / 1000, WhAsKWh, untyped})
 		case "kW":
-			as = append(as, candidate{v.Value / 1000, WAsKW, false})
+			as = append(as, candidate{v.Value / 1000, WAsKW, untyped})
 		case "Wh":
-			as = append(as, candidate{v.Value * 1000, KWhAsWh, false})
+			as = append(as, candidate{v.Value * 1000, KWhAsWh, untyped})
 		case "W":
-			as = append(as, candidate{v.Value * 1000, KWAsW, false})
+			as = append(as, candidate{v.Value * 1000, KWAsW, untyped})
 		}
 	}
 	return as

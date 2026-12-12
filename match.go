@@ -96,15 +96,16 @@ func compare(n Number, as float64) (Status, gap) {
 
 // better says whether a new match beats the best so far. In order:
 //  1. the better status (found beats near beats not found);
-//  2. a value whose source says what it is (typed) beats one nothing describes;
+//  2. the better fit: a value whose source says what it is, then one nothing describes, then
+//     one whose unit the answer leaves off (convert.go);
 //  3. the closer value;
 //  4. a value compared as it is beats one that needed a Conversion.
 func better(st Status, c candidate, g gap, bestSt Status, bestC candidate, bestGap gap) bool {
 	if st.rank() != bestSt.rank() {
 		return st.rank() > bestSt.rank()
 	}
-	if c.typed != bestC.typed {
-		return c.typed
+	if c.fit != bestC.fit {
+		return c.fit > bestC.fit
 	}
 	if math.Abs(float64(g-bestGap)) > 1e-12 {
 		return g < bestGap

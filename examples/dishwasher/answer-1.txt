@@ -1,0 +1,3 @@
+The dishwasher uses about 1.43 kWh per cycle, and roughly 42 % of its cycles start before 16:00, 32 % during the 16:00‑19:00 peak and 26 % after 19:00.  
+Because your tariff is flat (33 p/kWh at all hours), moving a use to a cheaper time would not reduce its cost.  
+The only savings would come from a tariff that charges more during the peak, which these data do not model.

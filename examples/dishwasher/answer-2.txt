@@ -1,0 +1,3 @@
+The dishwasher uses about 1.43 kWh per cycle, and roughly 41 % of its uses start before 4 p.m., 32 % during the 4‑7 p.m. peak, and 26 % after 7 p.m.  
+Because your tariff charges the same rate at every hour, running it earlier or later would not change its energy cost – the cost stays the same.  
+If you wanted to avoid the 4‑7 p.m. peak, you could schedule it before 4 p.m. or after 7 p.m., but it would cost the same £0.47 per cycle (at 33 pence per kWh).

@@ -19,10 +19,10 @@ import (
 //   - "costs – 5 pounds" is a dash in a sentence: a sign must touch its number.
 
 // signMarks are the characters written as a sign before a number, and whether each is negative.
-// The en dash stands in for a minus in much typeset text; full-width forms come from Chinese and
-// Japanese.
+// The en dash stands in for a minus in much typeset text, and the no-break hyphen where a writer
+// keeps the sign on its number's line; full-width forms come from Chinese and Japanese.
 var signMarks = map[rune]bool{
-	'-': true, '−': true, '–': true, '－': true, // hyphen-minus, U+2212 minus, U+2013 en dash, full-width
+	'-': true, '−': true, '–': true, '‑': true, '－': true, // hyphen-minus, U+2212 minus, U+2013 en dash, U+2011 no-break hyphen, full-width
 	'+': false, '＋': false,
 }
 

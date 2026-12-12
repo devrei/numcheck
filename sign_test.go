@@ -14,6 +14,7 @@ func TestSigns(t *testing.T) {
 		{"hyphen-minus", "a change of -5%", []string{"-5%"}, []float64{-5}},
 		{"minus sign", "a change of −5%", []string{"−5%"}, []float64{-5}},
 		{"en dash as minus", "it fell to –12 °C", []string{"–12"}, []float64{-12}},
+		{"no-break hyphen", "it fell to \u201140 °C", []string{"\u201140"}, []float64{-40}},
 		{"before a currency", "a loss of -£12.50", []string{"-£12.50"}, []float64{-12.5}},
 		{"plus", "up +5%", []string{"+5%"}, []float64{5}},
 		{"at the start", "-3 kWh net", []string{"-3 kWh"}, []float64{-3}},
@@ -27,6 +28,7 @@ func TestSigns(t *testing.T) {
 		{"Chinese below zero", "零下5度", []string{"零下5"}, []float64{-5}},
 		// Not signs.
 		{"range", "from 4-7 p.m.", []string{"4", "7 p.m."}, []float64{16, 19}},
+		{"no-break hyphen range", "from 4\u20117 p.m.", []string{"4", "7 p.m."}, []float64{16, 19}},
 		{"spaced range", "from 4 – 7 p.m.", []string{"4", "7 p.m."}, []float64{16, 19}},
 		{"sum", "10 - 3 = 7", []string{"10", "3", "7"}, []float64{10, 3, 7}},
 		{"sum in words", "10 minus 3", []string{"10", "3"}, []float64{10, 3}},

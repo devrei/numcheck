@@ -38,6 +38,7 @@ const cases: [string, Want[]][] = [
   ["twice as much", [["twice", 2, 0, "multiple", "", true]]],
   ["a change of −5%", [["−5%", -5, 0, "percent", "", false]]],
   ["minus 3 kWh", [["minus 3 kWh", -3, 0, "plain", "kWh", false]]],
+  ["fell to \u201140 °C", [["\u201140", -40, 0, "plain", "", false]]], // a no-break hyphen as a minus
 ]
 
 test("extractNumbers reads numbers as the Go library does", () => {

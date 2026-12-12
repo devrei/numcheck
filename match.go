@@ -55,10 +55,12 @@ func mark(n Number, values []Value) Mark {
 	return best
 }
 
-// markDate: a date is found only where a source has the same date, written the same way.
+// markDate: a date is found only where a source has the same date, written the same way (in any
+// script's digits: ٢٠١٥-٠١-٠٧ is 2015-01-07).
 func markDate(n Number, values []Value) Mark {
+	want := normalize(n.Text).text
 	for _, v := range values {
-		if v.Kind == Date && v.Text == n.Text {
+		if v.Kind == Date && normalize(v.Text).text == want {
 			return Mark{Number: n, Status: Found, Match: &Match{Value: v}}
 		}
 	}

@@ -76,8 +76,20 @@ var (
 )
 
 // Extract finds the numbers in text, in order. A number like "1,234" that could be read two ways
-// is given in its English reading, with the other in Other; see Check.
+// is given in its English reading, with the other in Other; see Check. Digits of any script count
+// (normalize.go); Start, End and Text refer to text as given.
 func Extract(text string) []Number {
+	norm := normalize(text)
+	ns := extractASCII(norm.text)
+	for i := range ns {
+		ns[i].Start, ns[i].End = norm.original(ns[i].Start), norm.original(ns[i].End)
+		ns[i].Text = text[ns[i].Start:ns[i].End]
+	}
+	return ns
+}
+
+// extractASCII finds the numbers in a text whose digits are already 0-9.
+func extractASCII(text string) []Number {
 	var out []Number
 	dates := dateRe.FindAllStringIndex(text, -1)
 	inDate := func(i int) bool {
@@ -197,15 +209,13 @@ func clockHour(h float64, unit string) float64 {
 func boundary(text string, start, end int) bool {
 	if start > 0 {
 		r, _ := utf8.DecodeLastRuneInString(text[:start])
-		if unicode.IsLetter(r) || unicode.IsDigit(r) || r == '.' || r == '_' {
+		if wordLetter(r) || unicode.IsDigit(r) || r == '.' || r == '_' {
 			return false
 		}
 	}
 	if end < len(text) {
 		r, _ := utf8.DecodeRuneInString(text[end:])
-		// Korean, Chinese and Japanese write particles and counters right after a number
-		// ("12,000원입니다", "3個"), so those scripts may follow it.
-		if (unicode.IsLetter(r) && !unicode.In(r, unicode.Hangul, unicode.Han, unicode.Hiragana, unicode.Katakana)) || unicode.IsDigit(r) || r == '_' {
+		if wordLetter(r) || unicode.IsDigit(r) || r == '_' {
 			return false
 		}
 		if r == '.' && end+1 < len(text) {
@@ -215,6 +225,18 @@ func boundary(text string, start, end int) bool {
 		}
 	}
 	return true
+}
+
+// unspacedScripts write words without spaces between them, so a number may touch letters on either
+// side: "約41%", "12,000원입니다", "ประมาณ41%", "3個".
+var unspacedScripts = []*unicode.RangeTable{
+	unicode.Han, unicode.Hiragana, unicode.Katakana, unicode.Hangul,
+	unicode.Thai, unicode.Lao, unicode.Khmer, unicode.Myanmar,
+}
+
+// wordLetter reports whether r would make a number touching it part of a word ("A4", "x2").
+func wordLetter(r rune) bool {
+	return unicode.IsLetter(r) && !unicode.In(r, unspacedScripts...)
 }
 
 func sub(text string, m []int, g int) string {

@@ -23,6 +23,7 @@ import (
 func main() {
 	all := flag.Bool("all", false, "list every number, not only those that are near or not found")
 	asJSON := flag.Bool("json", false, "print the marks as JSON")
+	decimal := flag.String("decimal", "auto", "the answer's decimal mark: auto, point (1,234.5) or comma (1.234,5)")
 	plain := flag.Bool("no-color", false, "print without colour (also when NO_COLOR is set, or output is not a terminal unless CLICOLOR_FORCE is set)")
 	flag.Usage = func() {
 		fmt.Fprintf(os.Stderr, "Usage: numcheck [flags] ANSWER SOURCE...\n\n"+
@@ -51,7 +52,17 @@ func main() {
 		sources = append(sources, s)
 	}
 
-	marks := numcheck.Check(answer, sources)
+	opts := numcheck.Options{}
+	switch *decimal {
+	case "auto":
+	case "point":
+		opts.Decimal = numcheck.DecimalPoint
+	case "comma":
+		opts.Decimal = numcheck.DecimalComma
+	default:
+		fail(fmt.Errorf("-decimal must be auto, point or comma, not %q", *decimal))
+	}
+	marks := numcheck.CheckWith(answer, sources, opts)
 	if *asJSON {
 		enc := json.NewEncoder(os.Stdout)
 		enc.SetIndent("", "  ")

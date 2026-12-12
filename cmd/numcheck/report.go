@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"io"
+	"strconv"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -211,6 +212,10 @@ func notes(w io.Writer, s style, marks []numcheck.Mark, listed []int) {
 			fmt.Fprintf(w, "%s%snothing to compare it with%s\n", lead, s.dim, s.reset)
 			continue
 		}
+		readAs := ""
+		if m.Ambiguous && m.Other != nil {
+			readAs = fmt.Sprintf("%sread as %s; could also be %s%s", s.dim, num(m.Value), num(m.Other.Value), s.reset)
+		}
 		if m.Status == numcheck.Derived {
 			with := m.Match.With.Path
 			if m.Match.With.Source != m.Match.Source {
@@ -218,6 +223,9 @@ func notes(w io.Writer, s style, marks []numcheck.Mark, listed []int) {
 			}
 			fmt.Fprintf(w, "%s%s %s= %s%s\n", lead, m.Match.How, s.dim, s.reset, closest(m))
 			fmt.Fprintf(w, "%s%s%s › %s%s %s%s %s\n", indent, m.Match.Source, s.dim, s.reset, m.Match.Path, s.dim+m.Match.Op, s.reset, with)
+			if readAs != "" {
+				fmt.Fprintln(w, indent+readAs)
+			}
 			continue
 		}
 		var value string
@@ -239,6 +247,9 @@ func notes(w io.Writer, s style, marks []numcheck.Mark, listed []int) {
 		fmt.Fprintf(w, "%s%s%s\n", lead, value, where)
 		if m.Match.How != "" {
 			fmt.Fprintf(w, "%s%s%s%s\n", indent, s.dim, how(m), s.reset)
+		}
+		if readAs != "" {
+			fmt.Fprintln(w, indent+readAs)
 		}
 	}
 }
@@ -265,6 +276,8 @@ func how(m numcheck.Mark) string {
 	}
 	return m.Match.How
 }
+
+func num(v float64) string { return strconv.FormatFloat(v, 'f', -1, 64) }
 
 func pad(s string, n int) string {
 	return s + strings.Repeat(" ", max(0, n-len(s)))

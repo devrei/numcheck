@@ -19,7 +19,7 @@
     "dist"
   ],
   "engines": {
-    "node": ">=22.18"
+    "node": ">=18"
   },
   "scripts": {
     "test": "node --test \"test/*.test.ts\"",

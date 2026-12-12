@@ -1,5 +1,6 @@
 // Step 1: find the numbers in a text, and record how each is written. Port of extract.go.
 
+import { withNouns } from "./count.ts"
 import { currencyAfter, currencyAfterPattern, currencyBefore, currencyBeforePattern } from "./currency.ts"
 import type { DecimalMark, Reading } from "./decimal.ts"
 import { setDigits, settleMoney } from "./decimal.ts"
@@ -65,6 +66,8 @@ export interface Num {
   dateOrder: "" | "day" | "month"
   /** scale comes from a Chinese, Japanese or Korean unit, so smaller parts may follow. Not public. */
   cjkUnit: boolean
+  /** For a plain whole number, the words after it, lower case: "passengers" (count.ts). Not public. */
+  nouns: [string, string]
 }
 
 /** A number at text[start:end], with every other field at its zero value unless given. */
@@ -72,7 +75,7 @@ export function newNum(text: string, start: number, end: number, fields: Partial
   return {
     text: text.slice(start, end), start, end, value: 0, decimals: 0, kind: "plain", role: "", iso: "", unit: "",
     approx: false, signed: false, brackets: false, words: false, decimal_comma: false, scale: 0,
-    shows: "", dateOrder: "", cjkUnit: false, ...fields,
+    shows: "", dateOrder: "", cjkUnit: false, nouns: ["", ""], ...fields,
   }
 }
 
@@ -224,6 +227,7 @@ function extractASCII(text: string): Num[] {
   out = withSigns(text, mergeUnitParts(text, out)) // "-5%", "minus 3" (sign.ts)
   inBrackets(text, out) // "(£12)" (sign.ts)
   withPositions(out) // dates and times: role "position", ISO form
+  withNouns(text, out) // "2 passengers" (count.ts)
   return identifiers(text, out) // "A-1043", "#1043" (identifiers.ts)
 }
 

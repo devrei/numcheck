@@ -119,6 +119,7 @@ function matchDoubts(m: MarkState, values: Value[]): Doubt[] {
     return out
   }
   if (m.kind === "time") return out // a time of day matches to the minute: chance is rare
+  if (match.how === "as the number of entries") return out // a count the answer names: "2 passengers" for a list of two
 
   const c = fitOf(m, match, match.how)
   if (c === unitDropped) out.push("unit left off")

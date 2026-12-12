@@ -3,6 +3,7 @@
 import type { Confidence, Doubt } from "./confidence.ts"
 import { confide } from "./confidence.ts"
 import type { Conversion } from "./convert.ts"
+import { counts, markCounts } from "./count.ts"
 import type { Decimal, Reading } from "./decimal.ts"
 import { reading, readingNow, settle } from "./decimal.ts"
 import type { DateOrder } from "./dates.ts"
@@ -151,8 +152,10 @@ export function checkStates(answer: string, sources: Source[], options: Options 
   // both ways, and the better mark is kept.
   let marks = numbers.map((n) => markBothReadings(n, values))
 
-  // Step 5: found numbers that prove little become weak.
+  // Step 5: found numbers that prove little become weak. A number that names a list's size, "2
+  // passengers", is found as that count instead.
   marks = marks.map((m) => markWeak(m, values))
+  marks = markCounts(marks, sources.flatMap(counts))
 
   // Step 6: numbers not found may be worked out from two values, or be the sum of several the
   // answer quotes. Values the answer quotes elsewhere are preferred, so collect those first (weak

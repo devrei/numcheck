@@ -46,6 +46,27 @@ type candidate struct {
 	fit fit
 }
 
+// signed is a candidate that may have dropped the source value's minus sign.
+type signed struct {
+	candidate
+	unsigned bool // a negative value written without its sign: "fell 5%" for -0.05
+}
+
+// signedCandidates are the candidates for v, plus, when v is negative and the answer wrote n
+// without a sign, each of them without the minus: an answer says "fell 5%" or "a loss of £3" where
+// the source has -0.05 or -3. An answer that writes a sign must match it: "+5%" is not -5%.
+func signedCandidates(n Number, v Value) []signed {
+	var out []signed
+	for _, c := range candidates(n, v) {
+		out = append(out, signed{c, false})
+		if !n.Signed && v.Value < 0 {
+			c.as = -c.as
+			out = append(out, signed{c, true})
+		}
+	}
+	return out
+}
+
 // unitScales are the conversions between the energy and power units the answer may use.
 var unitScales = map[[2]string]struct {
 	factor float64

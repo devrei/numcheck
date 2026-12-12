@@ -274,8 +274,8 @@ func notes(w io.Writer, s style, marks []numcheck.Mark, listed []int) {
 			where += s.dim + " › " + s.reset + m.Match.Path
 		}
 		fmt.Fprintf(w, "%s%s%s\n", lead, value, where)
-		if m.Match.How != numcheck.NoConversion {
-			fmt.Fprintf(w, "%s%s%s %s%s\n", indent, s.dim, m.Match.BareText(), m.Match.How, s.reset)
+		if r := m.Match.Rewritten(); r != "" {
+			fmt.Fprintf(w, "%s%s%s%s\n", indent, s.dim, r, s.reset)
 		}
 		if readAs != "" {
 			fmt.Fprintln(w, indent+readAs)

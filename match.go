@@ -41,13 +41,13 @@ func mark(n Number, values []Value) Mark {
 		return markDate(n, values)
 	}
 	best := Mark{Number: n, Status: NotFound}
-	var bestC candidate
+	var bestC signed
 	bestGap := gap(math.Inf(1))
 	for _, v := range values {
-		for _, c := range candidates(n, v) {
+		for _, c := range signedCandidates(n, v) {
 			st, g := compare(n, c.as)
 			if best.Match == nil || better(st, c, g, best.Status, bestC, bestGap) {
-				best = Mark{Number: n, Status: st, Match: &Match{Value: v, As: c.as, How: c.how}}
+				best = Mark{Number: n, Status: st, Match: &Match{Value: v, As: c.as, How: c.how, Unsigned: c.unsigned}}
 				bestC, bestGap = c, g
 			}
 		}
@@ -105,14 +105,18 @@ func compare(n Number, as float64) (Status, gap) {
 //  1. the better status (found beats near beats not found);
 //  2. the better fit: a value whose source says what it is, then one nothing describes, then
 //     one whose unit the answer leaves off (convert.go);
-//  3. the closer value;
-//  4. a value compared as it is beats one that needed a Conversion.
-func better(st Status, c candidate, g gap, bestSt Status, bestC candidate, bestGap gap) bool {
+//  3. a value whose sign the answer keeps beats one it drops ("fell 5%" for -0.05, convert.go);
+//  4. the closer value;
+//  5. a value compared as it is beats one that needed a Conversion.
+func better(st Status, c signed, g gap, bestSt Status, bestC signed, bestGap gap) bool {
 	if st.rank() != bestSt.rank() {
 		return st.rank() > bestSt.rank()
 	}
 	if c.fit != bestC.fit {
 		return c.fit > bestC.fit
+	}
+	if c.unsigned != bestC.unsigned {
+		return !c.unsigned
 	}
 	if math.Abs(float64(g-bestGap)) > 1e-12 {
 		return g < bestGap

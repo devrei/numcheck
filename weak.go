@@ -45,7 +45,7 @@ func weakReason(m Mark, places int) WeakReason {
 func places(n Number, values []Value) int {
 	count := 0
 	for _, v := range values {
-		for _, c := range candidates(n, v) {
+		for _, c := range signedCandidates(n, v) {
 			if st, _ := compare(n, c.as); st == Found {
 				count++
 				break

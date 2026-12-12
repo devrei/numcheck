@@ -32,6 +32,8 @@ type Match struct {
 	Value
 	As  float64    `json:"as"`            // the source value in the answer's terms: 0.4127 as 41.27 for "41%"
 	How Conversion `json:"how,omitempty"` // how the source value was rewritten to compare, if at all
+	// Unsigned: the source value is negative and the answer writes it without its sign ("fell 5%").
+	Unsigned bool `json:"unsigned,omitempty"`
 
 	// For a derived number only: Value is the first operand, With the second.
 	Op      Op     `json:"op,omitempty"`

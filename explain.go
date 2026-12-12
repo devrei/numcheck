@@ -37,8 +37,8 @@ func (m Mark) Explain() string {
 		}
 		return fmt.Sprintf("%s derived: %s = %s (%s %s %s)", text, m.Match.Working, m.Shown(), where, m.Match.Op, with)
 	}
-	if m.Match.How != NoConversion {
-		where += ", " + m.Match.BareText() + " " + string(m.Match.How)
+	if r := m.Match.Rewritten(); r != "" {
+		where += ", " + r
 	}
 	switch m.Status {
 	case Found:
@@ -65,6 +65,22 @@ func (m Mark) Shown() string {
 		return m.Match.Text
 	}
 	return format(m.Number, m.Match.As)
+}
+
+// Rewritten says how the source value was rewritten to compare it with the answer's number:
+// "0.4127 as a percentage", "-0.05 as a percentage, without its sign"; "" when it wasn't.
+func (m Match) Rewritten() string {
+	var parts []string
+	if m.How != NoConversion {
+		parts = append(parts, string(m.How))
+	}
+	if m.Unsigned {
+		parts = append(parts, "without its sign")
+	}
+	if len(parts) == 0 {
+		return ""
+	}
+	return m.BareText() + " " + strings.Join(parts, ", ")
 }
 
 // SourceText is the matched value as its source has it: "33p", "0.4127", "1.43 kWh".

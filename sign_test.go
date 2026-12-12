@@ -1,6 +1,9 @@
 package numcheck
 
-import "testing"
+import (
+	"encoding/json"
+	"testing"
+)
 
 func TestSigns(t *testing.T) {
 	cases := []struct {
@@ -42,6 +45,34 @@ func TestSigns(t *testing.T) {
 			if n.Text != c.want[i] || n.Value != c.values[i] {
 				t.Errorf("%s: got %q = %v, want %q = %v", c.name, n.Text, n.Value, c.want[i], c.values[i])
 			}
+		}
+	}
+}
+
+// An answer that writes a sign must match it; one that doesn't may match a negative value
+// ("fell 5%"), but a value with the same sign is preferred.
+func TestCheckSigns(t *testing.T) {
+	var data any
+	json.Unmarshal([]byte(`{"change_share":-0.052,"net_kwh":-3.2,"saving_gbp":12.5}`), &data)
+	sources := []Source{{Name: "t", Data: data}}
+	answer := "Use fell 5.2%, or -5.2%; net -3.2 kWh. Not +5.2%, and a saving of -£12.50 is wrong."
+	want := []string{
+		"5.2% found (t: change_share, -0.052 as a percentage, without its sign)",
+		"-5.2% found (t: change_share, -0.052 as a percentage)",
+		"-3.2 kWh found (t: net_kwh)",
+		"+5.2% not found; closest -5.2% (t: change_share, -0.052 as a percentage)",
+		"-£12.50 not found; closest £12.5 (t: saving_gbp)",
+	}
+	marks := Check(answer, sources)
+	if len(marks) != len(want) {
+		for _, m := range marks {
+			t.Log(m.Explain())
+		}
+		t.Fatalf("got %d marks, want %d", len(marks), len(want))
+	}
+	for i, m := range marks {
+		if got := m.Explain(); got != want[i] {
+			t.Errorf("#%d: got  %q\n          want %q", i, got, want[i])
 		}
 	}
 }

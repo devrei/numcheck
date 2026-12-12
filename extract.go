@@ -137,6 +137,7 @@ func extractASCII(text string) []Number {
 		n.setDigits(sub(text, m, gNum))
 
 		cur, pct, minutes, unit := strings.TrimSpace(sub(text, m, gCur)), sub(text, m, gPct), sub(text, m, gMin), sub(text, m, gUnit)
+		lead, _ := tail(text, start) // where words before the number are looked for
 		switch {
 		case timesUnit(&n, unit, text[end:]): // "2倍", "3 times more", "3割"
 			if n.Kind != Multiple && contains(timesWords, unit) {
@@ -146,13 +147,13 @@ func extractASCII(text string) []Number {
 			}
 		case cur != "":
 			n.Kind, n.Unit = Money, currencyBefore[cur]
-		case pct != "" || unit == "%" || isPercentWord(unit) || percentBeforeRe.MatchString(text[:start]):
+		case pct != "" || unit == "%" || isPercentWord(unit) || percentBeforeRe.MatchString(lead):
 			n.Kind = Percent
 		case isClockWord(unit) && hoursNotClock(unit, text[end:]):
 			n.Unit = "h" // "3시간": three hours, not three o'clock
 		case isClockWord(unit):
 			n.Kind = Time
-			if afternoonBeforeRe.MatchString(text[:start]) {
+			if afternoonBeforeRe.MatchString(lead) {
 				n.Value = clockHour(n.Value, "p.m.") // "오후 4시"
 			}
 		case unit == "p" || unit == "pence":
@@ -185,7 +186,7 @@ func extractASCII(text string) []Number {
 			n.Value += float64(mins) / 60
 			n.Other = nil
 		}
-		n.Approx = hedged(text[:start], text[end:])
+		n.Approx = hedged(lead, text[end:])
 		out = append(out, n)
 	}
 

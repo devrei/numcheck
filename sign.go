@@ -83,10 +83,10 @@ func signBefore(text string, at int) (start int, negative, ok bool) {
 			return start, neg, true
 		}
 	}
-	if minusBeforeRe.MatchString(before) {
-		loc := minusWordRe.FindStringIndex(before)
-		if loc != nil && !joinsNumbers(text[:loc[0]]) {
-			return loc[0], true, true
+	if lead, offset := tail(text, at); minusBeforeRe.MatchString(lead) {
+		loc := minusWordRe.FindStringIndex(lead)
+		if loc != nil && !joinsNumbers(text[:offset+loc[0]]) {
+			return offset + loc[0], true, true
 		}
 	}
 	return 0, false, false

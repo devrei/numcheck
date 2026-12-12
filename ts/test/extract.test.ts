@@ -51,3 +51,12 @@ test("extractNumbers reads numbers as the Go library does", () => {
     })
   }
 })
+
+test("words just before a number are read at the end of a long text", () => {
+  const long = "Policy text, 12 rules. ".repeat(2000)
+  const ns = extractNumbers(long + "about 41%, minus 3 kWh, 오후 4시").slice(-3)
+  assert.equal(ns[0]!.approx, true)
+  assert.equal(ns[1]!.value, -3)
+  assert.equal(ns[1]!.text, "minus 3 kWh")
+  assert.equal(ns[2]!.value, 16)
+})

@@ -87,6 +87,21 @@ export function wordsBefore(words: string[]): string {
   return "(?:" + alts.join("|") + ")"
 }
 
+/** How far before a number its words are looked for: room for the longest hedge, percent,
+ * afternoon or minus word ("приблизительно"), the character before it, and spaces. Looking at no
+ * more keeps reading a long text linear: a regular expression anchored at the end with $ still
+ * scans everything before it. Counted in UTF-16 units, so it reaches at least as far as Go's 64
+ * bytes. */
+const lookBack = 64
+
+/** The last lookBack units of text before at, cut between characters, and where it starts. */
+export function tail(text: string, at: number): { lead: string; offset: number } {
+  let start = Math.max(0, at - lookBack)
+  const c = text.charCodeAt(start)
+  if (start > 0 && c >= 0xdc00 && c <= 0xdfff) start++ // not half of a surrogate pair
+  return { lead: text.slice(start, at), offset: start }
+}
+
 const hedgeBeforeRe = new RegExp(wordsBefore(hedgesBefore) + ws + "*$", "u")
 const hedgeAfterRe = new RegExp("^" + ws + "*" + alternation(hedgesAfter), "u")
 export const afternoonBeforeRe = new RegExp(wordsBefore(afternoonBefore) + ws + "*$", "u")

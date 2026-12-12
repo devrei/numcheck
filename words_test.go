@@ -1,6 +1,9 @@
 package numcheck
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestWords(t *testing.T) {
 	cases := []struct {
@@ -44,5 +47,31 @@ func TestWords(t *testing.T) {
 		if n.Text != c.want || n.Value != c.value || n.Kind != c.kind || n.Approx != c.approx {
 			t.Errorf("%s: got %q = %v (%s, approx %v), want %q = %v (%s, approx %v)", c.lang, n.Text, n.Value, n.Kind, n.Approx, c.want, c.value, c.kind, c.approx)
 		}
+	}
+}
+
+func TestLookBack(t *testing.T) {
+	// Every word looked for before a number fits in lookBack, with room for the character
+	// before it and a few spaces.
+	for _, list := range [][]string{hedgesBefore, afternoonBefore, percentWordsBefore, minusWords} {
+		for _, w := range list {
+			if len(w)+8 > lookBack {
+				t.Errorf("%q is %d bytes; lookBack %d leaves too little room", w, len(w), lookBack)
+			}
+		}
+	}
+
+	// Words just before a number are still read at the end of a long text.
+	long := strings.Repeat("Policy text, 12 rules. ", 2000)
+	ns := Extract(long + "about 41%, minus 3 kWh, 오후 4시")
+	got := ns[len(ns)-3:]
+	if !got[0].Approx || got[0].Value != 41 {
+		t.Errorf("hedge: got %+v", got[0])
+	}
+	if got[1].Value != -3 || got[1].Text != "minus 3 kWh" {
+		t.Errorf("minus word: got %+v", got[1])
+	}
+	if got[2].Value != 16 {
+		t.Errorf("afternoon: got %+v", got[2])
 	}
 }

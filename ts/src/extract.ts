@@ -14,7 +14,7 @@ import { withSigns } from "./sign.ts"
 import { charAt, charBefore, isDigit, trimSpace, wordLetter } from "./text.ts"
 import {
   afternoonBeforeRe, alternation, clockWords, contains, hedged, hoursNotClock, isClockWord, isPercentWord,
-  percentBeforeRe, percentWords,
+  percentBeforeRe, percentWords, tail,
 } from "./words.ts"
 
 /** How a number is written, which decides what it may be compared with.
@@ -158,6 +158,7 @@ function extractASCII(text: string): Num[] {
     const pct = sub(text, m, "pct")
     const minutes = sub(text, m, "min")
     const unit = sub(text, m, "unit")
+    const { lead } = tail(text, start) // where words before the number are looked for
     if (timesUnit(n, unit, text.slice(end))) { // "2倍", "3 times more", "3割"
       if (n.kind !== "multiple" && contains(timesWords, unit)) {
         // "3 times a week" counts; the number is just the 3
@@ -167,13 +168,13 @@ function extractASCII(text: string): Num[] {
     } else if (cur !== "") {
       n.kind = "money"
       n.unit = currencyBefore[cur]
-    } else if (pct !== "" || unit === "%" || isPercentWord(unit) || percentBeforeRe.test(text.slice(0, start))) {
+    } else if (pct !== "" || unit === "%" || isPercentWord(unit) || percentBeforeRe.test(lead)) {
       n.kind = "percent"
     } else if (isClockWord(unit) && hoursNotClock(unit, text.slice(end))) {
       n.unit = "h" // "3시간": three hours, not three o'clock
     } else if (isClockWord(unit)) {
       n.kind = "time"
-      if (afternoonBeforeRe.test(text.slice(0, start))) n.value = clockHour(n.value, "p.m.") // "오후 4시"
+      if (afternoonBeforeRe.test(lead)) n.value = clockHour(n.value, "p.m.") // "오후 4시"
     } else if (unit === "p" || unit === "pence") {
       n.kind = "money"
       n.unit = "p"
@@ -204,7 +205,7 @@ function extractASCII(text: string): Num[] {
       n.value += Number(minutes) / 60
       n.other = undefined
     }
-    n.approx = hedged(text.slice(0, start), text.slice(end))
+    n.approx = hedged(lead, text.slice(end))
     out.push(n)
   }
 

@@ -108,6 +108,21 @@ func wordsBefore(words []string) string {
 	return `(?:` + strings.Join(alts, "|") + `)`
 }
 
+// lookBack is how far before a number its words are looked for, in bytes: room for the longest
+// hedge, percent, afternoon or minus word ("приблизительно", 28 bytes), the character before it,
+// and spaces. Looking at no more keeps reading a long text linear: a regular expression anchored
+// at the end with $ still scans everything before it.
+const lookBack = 64
+
+// tail is the last lookBack bytes of text[:at], cut between characters, and where it starts.
+func tail(text string, at int) (string, int) {
+	start := max(0, at-lookBack)
+	for start > 0 && !utf8.RuneStart(text[start]) {
+		start++
+	}
+	return text[start:at], start
+}
+
 var (
 	hedgeBeforeRe     = regexp.MustCompile(wordsBefore(hedgesBefore) + `\s*$`)
 	hedgeAfterRe      = regexp.MustCompile(`^\s*` + alternation(hedgesAfter))

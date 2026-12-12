@@ -11,7 +11,7 @@
 
 import type { Num } from "./extract.ts"
 import { charBefore, isDigit, isLetter, isUnspaced, lastChar } from "./text.ts"
-import { alternation, wordsBefore } from "./words.ts"
+import { alternation, tail, wordsBefore } from "./words.ts"
 
 /** The characters written as a sign before a number, and whether each is negative. The en dash
  * stands in for a minus in much typeset text; full-width forms come from Chinese and Japanese. */
@@ -63,9 +63,10 @@ function signBefore(text: string, at: number): { start: number; negative: boolea
     if (joinsNumbers(text.slice(0, start))) return undefined // "4 – 7", "10 - 3"
     return { start, negative: signMarks[c] }
   }
-  if (minusBeforeRe.test(before)) {
-    const m = minusWordRe.exec(before)
-    if (m && !joinsNumbers(text.slice(0, m.index))) return { start: m.index, negative: true }
+  const { lead, offset } = tail(text, at)
+  if (minusBeforeRe.test(lead)) {
+    const m = minusWordRe.exec(lead)
+    if (m && !joinsNumbers(text.slice(0, offset + m.index))) return { start: offset + m.index, negative: true }
   }
   return undefined
 }

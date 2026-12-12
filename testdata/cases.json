@@ -2616,6 +2616,57 @@
      "status": "derived"
     }
    ]
+  },
+  {
+   "name": "counts: passengers and flights",
+   "note": "Made-up data in the shape of a τ-bench airline reservation. \"2 passengers\" is no value in the tool result but the size of its passengers list, so it is found as that count; a bare 2 is not. The names are made up.",
+   "answer": "Your reservation has 2 passengers and 2 flights, $171 per passenger. Bags: 2.",
+   "sources": [
+    {
+     "name": "get_reservation_details",
+     "data": {
+      "reservation_id": "7WPL39",
+      "flights": [
+       {
+        "flight_number": "HAT246",
+        "price": 77
+       },
+       {
+        "flight_number": "HAT142",
+        "price": 94
+       }
+      ],
+      "passengers": [
+       {
+        "first_name": "Mia",
+        "last_name": "Lee"
+       },
+       {
+        "first_name": "Ana",
+        "last_name": "Cruz"
+       }
+      ]
+     }
+    }
+   ],
+   "expect": [
+    {
+     "text": "2",
+     "status": "found"
+    },
+    {
+     "text": "2",
+     "status": "found"
+    },
+    {
+     "text": "$171",
+     "status": "derived"
+    },
+    {
+     "text": "2",
+     "status": "not_found"
+    }
+   ]
   }
  ]
 }

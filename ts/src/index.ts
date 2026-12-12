@@ -13,6 +13,7 @@
 //  4. Compare each number with every source value (convert.ts, match.ts): found, near or not found.
 //  5. Mark found numbers that prove little as weak (weak.ts).
 //  6. Look for numbers not found among two source values combined: derived (derive.ts).
+//  7. Say how sure each traced mark is: confidence and doubts (confidence.ts).
 //
 // explain.ts says what was found in words; json.ts gives results the Go library's JSON shape.
 //

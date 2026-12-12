@@ -2,6 +2,7 @@ package numcheck
 
 import (
 	"math"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -69,8 +70,8 @@ func mark(n Number, values []Value) Mark {
 	}
 	if best.Status != Found && mayName(n) {
 		// "Order 1043": a bare whole number may be an identifier the source names.
-		if v, st := nameMatch(idKey(n.Text), values, false); st == Found {
-			return Mark{Number: n, Status: Found, Match: identifierMatch(v)}
+		if v, st, how := nameMatch(idKey(n.Text), values, false); st == Found {
+			return Mark{Number: n, Status: Found, Match: identifierMatch(v, how)}
 		}
 	}
 	return best
@@ -79,11 +80,11 @@ func mark(n Number, values []Value) Mark {
 // markIdentifier: an identifier is found only where a source names the same code (see idKey), and
 // is near where a code differs by one character or two swapped ones: "A-1045" for "A-1043".
 func markIdentifier(n Number, values []Value) Mark {
-	v, st := nameMatch(idKey(n.Text), values, true)
+	v, st, how := nameMatch(idKey(n.Text), values, true)
 	if st == NotFound {
 		return Mark{Number: n, Status: NotFound}
 	}
-	return Mark{Number: n, Status: st, Match: identifierMatch(v)}
+	return Mark{Number: n, Status: st, Match: identifierMatch(v, how)}
 }
 
 // mayName reports whether a bare number in the answer may also be an identifier: a whole number
@@ -94,10 +95,12 @@ func mayName(n Number) bool {
 
 // nameMatch finds the source value that names the code want, preferring an identifier, then an
 // either value ("Room 101"), then, for a code that is all digits ("#1043"), a whole number nothing
-// describes. With near, a value one typo away is Near when none names it exactly.
-func nameMatch(want string, values []Value, near bool) (Value, Status) {
-	var best, close Value
-	bestRank, haveClose := -1, false
+// describes. Failing those, want may be the number of an identifier made of words and a number
+// (codeNumber): "#7359776" for gift_card_7359776, found AsIDNumber. With near, a value one typo
+// away is Near when nothing else names it.
+func nameMatch(want string, values []Value, near bool) (Value, Status, Conversion) {
+	var best, close, byNumber Value
+	bestRank, haveClose, haveNumber := -1, false, false
 	for _, v := range values {
 		rank := -1
 		switch {
@@ -115,17 +118,37 @@ func nameMatch(want string, values []Value, near bool) (Value, Status) {
 		if key == want && rank > bestRank {
 			best, bestRank = v, rank
 		}
+		if rank == 2 && !haveNumber && codeNumber(valueCode(v)) == want {
+			byNumber, haveNumber = v, true
+		}
 		if near && rank > 0 && !haveClose && oneTypo(key, want) {
 			close, haveClose = v, true
 		}
 	}
 	switch {
 	case bestRank >= 0:
-		return best, Found
+		return best, Found, AsIdentifier
+	case haveNumber:
+		return byNumber, Found, AsIDNumber
 	case haveClose:
-		return close, Near
+		return close, Near, AsIdentifier
 	}
-	return Value{}, NotFound
+	return Value{}, NotFound, NoConversion
+}
+
+// wordCodeRe is a code made of words and then a number, as programs name records: lower-case
+// words joined by underscores, gift_card_7359776, certificate_7504069. Codes written for people
+// keep their letters as part of the code, and the number alone is not it: "SKU-20417", "A-1043",
+// "#W5565470".
+var wordCodeRe = regexp.MustCompile(`^[a-z]{2,}(?:_[a-z]{2,})*_([0-9]{3,})$`)
+
+// codeNumber is the number of a code made of words and a number ("7359776" for gift_card_7359776),
+// or "" for any other code.
+func codeNumber(code string) string {
+	if m := wordCodeRe.FindStringSubmatch(code); m != nil {
+		return m[1]
+	}
+	return ""
 }
 
 // valueCode is a value written as a code: its text, or for a JSON number its digits.
@@ -136,8 +159,8 @@ func valueCode(v Value) string {
 	return strconv.FormatFloat(v.Value, 'f', -1, 64)
 }
 
-func identifierMatch(v Value) *Match {
-	return &Match{Value: v, As: v.Value, How: AsIdentifier}
+func identifierMatch(v Value, how Conversion) *Match {
+	return &Match{Value: v, As: v.Value, How: how}
 }
 
 // oneTypo reports whether two codes of the same length, at least MinIDDigits long, differ in one

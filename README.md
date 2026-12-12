@@ -12,7 +12,7 @@ Each number in the answer is marked:
 - **near**: it is close to a value but doesn't match it
 - **not found**: nothing in the tool results is close; the nearest value is reported
 
-A found, weak or derived number also gets a **confidence**: high, medium or low, with the doubts behind it. `£42.50` found in a `total_gbp` field is high; `12` found among untyped numbers is medium ("few digits shown"); a weak number is low. Doubts include a unit left off, a conversion from a value with no unit, more than one value giving the number, a dropped sign, a date with no year and a number read two ways. The worst doubt decides.
+A found, weak or derived number also gets a **confidence**: high, medium or low, with the doubts behind it. `£42.50` found in a `total_gbp` field is high; `12` found among untyped numbers is medium ("few digits shown"); a weak number is low. Doubts include a unit left off, a conversion from a value with no unit, more than one value giving the number, a dropped sign, a date with no year, an identifier given only by its number and a number read two ways. The worst doubt decides.
 
 ![numcheck run on two real answers: in the first, 42% is marked near because the tool said 0.41; in the second, £0.47 is marked derived: the model worked it out as 1.43 kWh × 33p](docs/numcheck.gif)
 
@@ -23,7 +23,7 @@ A found, weak or derived number also gets a **confidence**: high, medium or low,
 | Role | Examples | Compared |
 |---|---|---|
 | quantity | £42.50, 3 hours, 41%, a JSON number | as a number: rounding, conversions, near, derived |
-| identifier | `A-1043`, `SKU20417`, `#1043`; any value under a key like `order_id`, `sku`, `booking_ref`, `postcode`, `phone_number` | only as the same code, ignoring case and separators; one typo is near |
+| identifier | `A-1043`, `SKU20417`, `#1043`; any value under a key like `order_id`, `sku`, `booking_ref`, `postcode`, `phone_number` | only as the same code, ignoring case and separators; one typo is near. A record name like `gift_card_7359776` also matches its number alone (`#7359776`), at medium confidence |
 | position | dates and times of day: 2015-01-07, 07/01/2015, 7 January 2015, ika-7 ng Enero, 7 มกราคม 2558, 令和7年1月7日, 16:00, 4 p.m., 16時, `2025-03-04T14:30:00Z` | by their [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) form: the same date, the same minute; a time within 15 minutes is near (30 when hedged), round midnight too; never added or multiplied |
 | either | a bare whole number inside a JSON string: `"Room 101"` | both ways |
 

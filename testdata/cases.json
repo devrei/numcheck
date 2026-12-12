@@ -2121,6 +2121,55 @@
      "status": "derived"
     }
    ]
+  },
+  {
+   "name": "τ-bench: payment method numbers",
+   "note": "From τ-bench airline conversations (MIT licence), trimmed. Payment methods are named gift_card_7359776 and certificate_7504069; the answer gives only their numbers, which match with the doubt 'only the number of an identifier given'. #5565470 is not found: order #W5565470's W is part of its code.",
+   "answer": "You can pay with gift card #7359776 ($39 available) or certificate 7504069 ($250). Order #5565470 is not yours.",
+   "sources": [
+    {
+     "name": "get_user_details",
+     "data": {
+      "orders": [
+       "#W5565470"
+      ],
+      "payment_methods": {
+       "gift_card_7359776": {
+        "source": "gift_card",
+        "amount": 39,
+        "id": "gift_card_7359776"
+       },
+       "certificate_7504069": {
+        "source": "certificate",
+        "amount": 250,
+        "id": "certificate_7504069"
+       }
+      }
+     }
+    }
+   ],
+   "expect": [
+    {
+     "text": "#7359776",
+     "status": "found"
+    },
+    {
+     "text": "$39",
+     "status": "found"
+    },
+    {
+     "text": "7504069",
+     "status": "found"
+    },
+    {
+     "text": "$250",
+     "status": "found"
+    },
+    {
+     "text": "#5565470",
+     "status": "not_found"
+    }
+   ]
   }
  ]
 }

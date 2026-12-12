@@ -27,6 +27,7 @@ export type Conversion =
   | "W as kW"
   | "kW as W"
   | "as an identifier" // "#1043" for an order_id of 1043 (match.ts)
+  | "the number in an identifier" // "#7359776" for gift_card_7359776 (match.ts)
 
 /** How well a value's kind suits the answer's number, for ranking matches (better, match.ts). */
 export const unitDropped = 0 // the source gives a unit the answer leaves off: 3 kWh for "3 times"

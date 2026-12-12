@@ -43,7 +43,7 @@ export function explain(m: Mark): string {
 export function shown(m: Mark): string {
   if (!m.match) return ""
   if (m.kind === "date") return m.match.text ?? ""
-  if (m.match.how === "as an identifier") return valueCode(m.match)
+  if (m.match.how === "as an identifier" || m.match.how === "the number in an identifier") return valueCode(m.match)
   return format(m, m.match.as)
 }
 

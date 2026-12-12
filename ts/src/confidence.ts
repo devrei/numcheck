@@ -35,6 +35,7 @@ export type Doubt =
   | "read two ways" // "1,234", 07/01/2015
   | "no year given" // "7 January" for 2015-01-07
   | "a bare number matched an identifier" // "Order 1043" for order_id 1043
+  | "only the number of an identifier given" // "#7359776" for gift_card_7359776
   | "worked out from two values" // derived
 
 /** How far a doubt lowers confidence. */
@@ -80,7 +81,8 @@ function matchDoubts(m: MarkState, values: Value[]): Doubt[] {
     if (m.iso.startsWith("--")) out.push("no year given")
     return out
   }
-  if (match.how === "as an identifier") {
+  if (match.how === "as an identifier" || match.how === "the number in an identifier") {
+    if (match.how === "the number in an identifier") out.push("only the number of an identifier given")
     if (m.role !== "identifier") out.push("a bare number matched an identifier")
     return out
   }

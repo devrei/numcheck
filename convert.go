@@ -28,7 +28,8 @@ const (
 	KWhAsWh       Conversion = "kWh as Wh"
 	WAsKW         Conversion = "W as kW"
 	KWAsW         Conversion = "kW as W"
-	AsIdentifier  Conversion = "as an identifier" // "#1043" for an order_id of 1043 (match.go)
+	AsIdentifier  Conversion = "as an identifier"            // "#1043" for an order_id of 1043 (match.go)
+	AsIDNumber    Conversion = "the number in an identifier" // "#7359776" for gift_card_7359776 (match.go)
 )
 
 // fit is how well a value's kind suits the answer's number, for ranking matches (better, match.go).

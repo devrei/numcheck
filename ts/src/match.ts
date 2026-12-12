@@ -11,7 +11,7 @@
 // When several values match, better decides which one the mark names.
 
 import type { MarkState, MatchState, Status } from "./check.ts"
-import type { Signed } from "./convert.ts"
+import type { Conversion, Signed } from "./convert.ts"
 import { signedCandidates } from "./convert.ts"
 import type { Num } from "./extract.ts"
 import { digitCount, idKey, MinIDDigits } from "./identifiers.ts"
@@ -66,8 +66,8 @@ export function mark(n: Num, values: Value[]): MarkState {
   }
   if (best.status !== "found" && mayName(n)) {
     // "Order 1043": a bare whole number may be an identifier the source names.
-    const [v, st] = nameMatch(idKey(n.text), values, false)
-    if (st === "found") return { ...unmarked(n), status: "found", match: identifierMatch(v!) }
+    const [v, st, how] = nameMatch(idKey(n.text), values, false)
+    if (st === "found") return { ...unmarked(n), status: "found", match: identifierMatch(v!, how) }
   }
   return best
 }
@@ -75,9 +75,9 @@ export function mark(n: Num, values: Value[]): MarkState {
 /** An identifier is found only where a source names the same code (see idKey), and is near where a
  * code differs by one character or two swapped ones: "A-1045" for "A-1043". */
 function markIdentifier(n: Num, values: Value[]): MarkState {
-  const [v, st] = nameMatch(idKey(n.text), values, true)
+  const [v, st, how] = nameMatch(idKey(n.text), values, true)
   if (st === "not_found") return unmarked(n)
-  return { ...unmarked(n), status: st, match: identifierMatch(v!) }
+  return { ...unmarked(n), status: st, match: identifierMatch(v!, how) }
 }
 
 /** Whether a bare number in the answer may also be an identifier: a whole number with at least
@@ -88,9 +88,11 @@ function mayName(n: Num): boolean {
 
 /** The source value that names the code want, preferring an identifier, then an either value
  * ("Room 101"), then, for a code that is all digits ("#1043"), a whole number nothing describes.
- * With near, a value one typo away is near when none names it exactly. */
-function nameMatch(want: string, values: Value[], near: boolean): [Value | undefined, Status] {
-  let best: Value | undefined, close: Value | undefined
+ * Failing those, want may be the number of an identifier made of words and a number (codeNumber):
+ * "#7359776" for gift_card_7359776. With near, a value one typo away is near when nothing else
+ * names it. */
+function nameMatch(want: string, values: Value[], near: boolean): [Value | undefined, Status, Conversion] {
+  let best: Value | undefined, close: Value | undefined, byNumber: Value | undefined
   let bestRank = -1
   for (const v of values) {
     let rank = -1
@@ -103,11 +105,23 @@ function nameMatch(want: string, values: Value[], near: boolean): [Value | undef
       best = v
       bestRank = rank
     }
+    if (rank === 2 && !byNumber && codeNumber(valueCode(v)) === want) byNumber = v
     if (near && rank > 0 && !close && oneTypo(key, want)) close = v
   }
-  if (bestRank >= 0) return [best, "found"]
-  if (close) return [close, "near"]
-  return [undefined, "not_found"]
+  if (bestRank >= 0) return [best, "found", "as an identifier"]
+  if (byNumber) return [byNumber, "found", "the number in an identifier"]
+  if (close) return [close, "near", "as an identifier"]
+  return [undefined, "not_found", ""]
+}
+
+/** A code made of words and then a number, as programs name records: lower-case words joined by
+ * underscores, gift_card_7359776, certificate_7504069. Codes written for people keep their letters
+ * as part of the code, and the number alone is not it: "SKU-20417", "A-1043", "#W5565470". */
+const wordCodeRe = /^[a-z]{2,}(?:_[a-z]{2,})*_([0-9]{3,})$/
+
+/** The number of a code made of words and a number ("7359776" for gift_card_7359776), or "". */
+function codeNumber(code: string): string {
+  return wordCodeRe.exec(code)?.[1] ?? ""
 }
 
 /** A value written as a code: its text, or for a JSON number its digits. */
@@ -115,8 +129,8 @@ export function valueCode(v: { value: number; text?: string }): string {
   return v.text ? v.text : formatFloat(v.value)
 }
 
-function identifierMatch(v: Value): MatchState {
-  return { ...v, as: v.value, how: "as an identifier", unsigned: false }
+function identifierMatch(v: Value, how: Conversion): MatchState {
+  return { ...v, as: v.value, how, unsigned: false }
 }
 
 /** Whether two codes of the same length, at least MinIDDigits long, differ in one character or in

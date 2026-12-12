@@ -67,7 +67,7 @@ func (m Mark) Shown() string {
 		return ""
 	case m.Kind == Date:
 		return m.Match.Text
-	case m.Match.How == AsIdentifier:
+	case m.Match.How == AsIdentifier || m.Match.How == AsIDNumber:
 		return valueCode(m.Match.Value)
 	}
 	return format(m.Number, m.Match.As)

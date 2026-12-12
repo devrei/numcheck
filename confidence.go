@@ -37,12 +37,13 @@ const (
 	UnitLeftOff       Doubt = "unit left off"                             // "3" for 3 kWh
 	UntypedConversion Doubt = "converted though the source gives no unit" // 0.41 as 41%, nothing saying it is a share
 	MoreThanOne       Doubt = "given by more than one value"
-	SignLeftOff       Doubt = "sign left off"                       // "fell 5%" for -0.05
-	ReadFromWords     Doubt = "read from words"                     // "a third"
-	ReadTwoWays       Doubt = "read two ways"                       // "1,234", 07/01/2015
-	NoYear            Doubt = "no year given"                       // "7 January" for 2015-01-07
-	BareIdentifier    Doubt = "a bare number matched an identifier" // "Order 1043" for order_id 1043
-	WorkedOut         Doubt = "worked out from two values"          // derived
+	SignLeftOff       Doubt = "sign left off"                          // "fell 5%" for -0.05
+	ReadFromWords     Doubt = "read from words"                        // "a third"
+	ReadTwoWays       Doubt = "read two ways"                          // "1,234", 07/01/2015
+	NoYear            Doubt = "no year given"                          // "7 January" for 2015-01-07
+	BareIdentifier    Doubt = "a bare number matched an identifier"    // "Order 1043" for order_id 1043
+	IDNumberOnly      Doubt = "only the number of an identifier given" // "#7359776" for gift_card_7359776
+	WorkedOut         Doubt = "worked out from two values"             // derived
 )
 
 // level is how far a doubt lowers confidence: Medium or Low.
@@ -111,7 +112,10 @@ func matchDoubts(m Mark, values []Value) []Doubt {
 			out = append(out, NoYear)
 		}
 		return out
-	case m.Match.How == AsIdentifier:
+	case m.Match.How == AsIdentifier || m.Match.How == AsIDNumber:
+		if m.Match.How == AsIDNumber {
+			out = append(out, IDNumberOnly)
+		}
 		if m.Role != Identifier {
 			out = append(out, BareIdentifier)
 		}

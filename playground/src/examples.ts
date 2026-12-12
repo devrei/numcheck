@@ -25,6 +25,7 @@ interface TestCase {
 const specs: Spec[] = [
   { title: "Misquoted share", about: "Real model answer · English", load: () => files("examples/dishwasher/answer-1.txt", "examples/dishwasher/appliance_timing.json") },
   { title: "Cost worked out", about: "Real model answer · English", load: () => files("examples/dishwasher/answer-2.txt", "examples/dishwasher/appliance_timing.json") },
+  { title: "A wrong sum", about: "Real model answer · τ-bench", load: () => testCase("τ-bench: a sum worked out wrongly") },
   { title: "A wrong share", about: "German · decimal comma", load: () => testCase("language: German, a wrong share") },
   { title: "A wrong cost", about: "Japanese · yen", load: () => testCase("language: Japanese, a wrong cost") },
   { title: "Korean", about: "만 and 원", load: () => testCase("language: Korean") },

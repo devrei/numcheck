@@ -1,0 +1,161 @@
+// The result types, and check: the pipeline that runs the steps in index.ts in order. Port of check.go.
+
+import type { Conversion } from "./convert.ts"
+import type { Decimal, Reading } from "./decimal.ts"
+import { reading, settle } from "./decimal.ts"
+import type { Op } from "./derive.ts"
+import { derive } from "./derive.ts"
+import type { Kind, Num } from "./extract.ts"
+import { extractNumbers } from "./extract.ts"
+import { markJSON } from "./json.ts"
+import { mark, rank } from "./match.ts"
+import type { Source, Value } from "./source.ts"
+import { sourceValues, valueKey } from "./source.ts"
+import type { WeakReason } from "./weak.ts"
+import { markWeak } from "./weak.ts"
+
+/** What check found for one number.
+ *  - "found": a source value gives it, once rounded the way the answer rounds it
+ *  - "weak": found, but bare and easily matched, so it proves little (weak.ts)
+ *  - "derived": no source value gives it, but two of them do: 1.43 kWh × 33p
+ *  - "near": within Tolerance of a source value, but not a rounding of it
+ *  - "not_found": nothing close; match, if any, is the closest value */
+export type Status = "found" | "weak" | "derived" | "near" | "not_found"
+
+/** One number in the answer and what check found for it, as the Go library writes it in JSON: a
+ * field with nothing to say is left out. */
+export interface Mark {
+  text: string
+  /** Positions in the answer, in UTF-16 units (the Go library gives bytes). */
+  start: number
+  end: number
+  value: number
+  decimals: number
+  kind: Kind
+  unit?: string
+  approx?: boolean
+  signed?: boolean
+  words?: boolean
+  decimal_comma?: boolean
+  scale?: number
+  /** The reading not used, for a number like "1,234". */
+  other?: { value: number; decimals: number; decimal_comma?: boolean }
+  status: Status
+  /** Missing only when no source value could be compared at all. */
+  match?: Match
+  /** The number could be read two ways ("1,234") and nothing in the answer said which. */
+  ambiguous?: boolean
+  /** For a bare number found (found or weak): how many source values give it, and why it is weak. */
+  places?: number
+  weak_because?: WeakReason
+}
+
+/** A source value as the Go library writes it in JSON. */
+export interface ValueJSON {
+  source: string
+  path: string
+  value: number
+  kind: Kind
+  unit?: string
+  text?: string
+}
+
+/** The source value a number was compared with. */
+export interface Match extends ValueJSON {
+  /** The source value in the answer's terms: 0.4127 as 41.27 for "41%". */
+  as: number
+  /** How the source value was rewritten to compare, if at all. */
+  how?: Conversion
+  /** The source value is negative and the answer writes it without its sign ("fell 5%"). */
+  unsigned?: boolean
+  /** For a derived number only: the value above is the first operand, with the second. */
+  op?: Op
+  with?: ValueJSON
+  /** "1.43 kWh × 33p", each value as its source has it. */
+  working?: string
+}
+
+/** A mark while check works on it: every field present. */
+export interface MarkState extends Num {
+  status: Status
+  match?: MatchState
+  ambiguous: boolean
+  places: number
+  weak_because: WeakReason
+}
+
+/** A match while check works on it. */
+export interface MatchState extends Value {
+  as: number
+  how: Conversion
+  unsigned: boolean
+  op?: Op
+  with?: Value
+  working?: string
+}
+
+/** Options change how check reads an answer. */
+export interface Options {
+  /** The answer's decimal mark; "auto" (the default) works it out (see decimal.ts). */
+  decimal?: Decimal
+}
+
+/** Marks every number in answer against the numbers in sources. */
+export function check(answer: string, sources: Source[], options: Options = {}): Mark[] {
+  return checkStates(answer, sources, options).map(markJSON)
+}
+
+/** check, before the marks are trimmed to what the Go library writes in JSON. */
+export function checkStates(answer: string, sources: Source[], options: Options = {}): MarkState[] {
+  // Step 1 and 2: the answer's numbers, with doubtful readings settled where the answer allows.
+  const numbers = settle(extractNumbers(answer), options.decimal ?? "auto")
+
+  // Step 3: every number in every source.
+  const values = sources.flatMap(sourceValues)
+
+  // Step 4: compare each number with every value. A number still read two ways is marked
+  // both ways, and the better mark is kept.
+  let marks = numbers.map((n) => markBothReadings(n, values))
+
+  // Step 5: found numbers that prove little become weak.
+  marks = marks.map((m) => markWeak(m, values))
+
+  // Step 6: numbers not found may be worked out from two values. Values the answer quotes
+  // elsewhere are preferred, so collect those first (weak numbers don't count as quotes).
+  const quoted = quotedValues(marks)
+  return marks.map((m) => (m.status === "not_found" ? deriveMark(m, values, quoted) : m))
+}
+
+/** Marks n, and when n is still read two ways, keeps the reading that marks better. */
+function markBothReadings(n: Num, values: Value[]): MarkState {
+  let m = mark(n, values)
+  if (!n.other) return m
+  const other = mark(reading(n, n.other), values)
+  if (rank(other.status) > rank(m.status)) {
+    other.other = { value: n.value, decimals: n.decimals, decimal_comma: n.decimal_comma } // the reading not used
+    m = other
+  }
+  return { ...m, ambiguous: true }
+}
+
+/** Tries to derive a not-found number, in each reading it may have. */
+function deriveMark(m: MarkState, values: Value[], quoted: Set<string>): MarkState {
+  const tries: Num[] = [m]
+  if (m.other) tries.push(reading(m, m.other))
+  for (const n of tries) {
+    const d = derive(n, values, quoted)
+    if (d) return { ...n, status: "derived", match: d, ambiguous: m.ambiguous, places: 0, weak_because: "" }
+  }
+  return m
+}
+
+/** The source values the answer's found or near numbers came from. */
+function quotedValues(marks: MarkState[]): Set<string> {
+  const quoted = new Set<string>()
+  for (const m of marks) {
+    if ((m.status === "found" || m.status === "near") && m.match) quoted.add(valueKey(m.match))
+  }
+  return quoted
+}
+
+export type { Reading }

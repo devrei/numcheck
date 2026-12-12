@@ -24,6 +24,7 @@ func main() {
 	all := flag.Bool("all", false, "list every number, not only those that are near or not found")
 	asJSON := flag.Bool("json", false, "print the marks as JSON")
 	decimal := flag.String("decimal", "auto", "the answer's decimal mark: auto, point (1,234.5) or comma (1.234,5)")
+	dates := flag.String("dates", "auto", "the order in the answer's dates like 07/01/2015: auto, day (7 January) or month (July 1)")
 	plain := flag.Bool("no-color", false, "print without colour (also when NO_COLOR is set, or output is not a terminal unless CLICOLOR_FORCE is set)")
 	flag.Usage = func() {
 		fmt.Fprintf(os.Stderr, "Usage: numcheck [flags] ANSWER SOURCE...\n\n"+
@@ -61,6 +62,15 @@ func main() {
 		opts.Decimal = numcheck.DecimalComma
 	default:
 		fail(fmt.Errorf("-decimal must be auto, point or comma, not %q", *decimal))
+	}
+	switch *dates {
+	case "auto":
+	case "day":
+		opts.DateOrder = numcheck.DayFirst
+	case "month":
+		opts.DateOrder = numcheck.MonthFirst
+	default:
+		fail(fmt.Errorf("-dates must be auto, day or month, not %q", *dates))
 	}
 	marks := numcheck.CheckWith(answer, sources, opts)
 	if *asJSON {

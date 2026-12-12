@@ -22,11 +22,14 @@ export type Decimal = "auto" | "point" | "comma"
  * either ("1,234"). */
 export type DecimalMark = "" | "." | ","
 
-/** One way to read a number's digits. */
+/** One way to read a number's digits: "1,234" as 1.234, or for a date like 07/01/2015, month first
+ * (iso "2015-07-01"; see dates.ts). */
 export interface Reading {
   value: number
   decimals: number
   decimal_comma: boolean
+  /** For a date like 07/01/2015, the ISO form of its month-first reading (dates.ts); "" otherwise. */
+  iso: string
 }
 
 /** Reads a number's digits, which may use a decimal point or comma and group thousands with
@@ -37,7 +40,7 @@ export function setDigits(n: Num, digits: string): void {
   const points = s.split(".").length - 1
   const read = (decimal: "." | ","): Reading => {
     let t = s.replaceAll(decimal === "," ? "." : ",", "")
-    const r: Reading = { value: 0, decimals: 0, decimal_comma: decimal === "," }
+    const r: Reading = { value: 0, decimals: 0, decimal_comma: decimal === ",", iso: "" }
     const i = t.indexOf(decimal)
     if (i >= 0) {
       r.decimals = t.length - i - 1
@@ -82,7 +85,12 @@ export function setDigits(n: Num, digits: string): void {
 
 /** n read the other way, for a number like "1,234". */
 export function reading(n: Num, r: Reading): Num {
-  return { ...n, other: undefined, value: r.value, decimals: r.decimals, decimal_comma: r.decimal_comma }
+  return { ...n, other: undefined, value: r.value, decimals: r.decimals, decimal_comma: r.decimal_comma, iso: r.iso }
+}
+
+/** The reading n has: what other holds for the reading not used. */
+export function readingNow(n: Num): Reading {
+  return { value: n.value, decimals: n.decimals, decimal_comma: n.decimal_comma, iso: n.iso }
 }
 
 /** Reads each doubtful number ("1,234") one way when the decimal mark is known: from d, or else
@@ -96,7 +104,7 @@ export function settle(ns: Num[], d: Decimal): Num[] {
     else if (commas > 0 && points === 0) d = "comma"
   }
   return ns.map((n) => {
-    if (!n.other) return n
+    if (!n.other || n.kind === "date") return n // a date's two readings are settled in dates.ts
     if (d === "point") return { ...n, other: undefined }
     if (d === "comma") return reading(n, n.other)
     return n

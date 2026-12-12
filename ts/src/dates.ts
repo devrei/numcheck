@@ -9,11 +9,20 @@
 //     (months-cldr.ts). An abbreviation counts only with a year ("Dec 5, 2025"), since many are
 //     words too: "set 5 timers", "out 3 times".
 //   - A Thai date gives its year in the Buddhist era, 543 years ahead: 7 มกราคม 2558 is 2015-01-07.
-//   - 2015年1月7日, 1月7日 (Chinese and Japanese) and 2015년 1월 7일, 1월 7일 (Korean).
+//   - 2015年1月7日, 1月7日 (Chinese and Japanese) and 2015년 1월 7일, 1월 7일 (Korean), with Japanese
+//     era years (令和7年 is 2025, 平成27年 2015, 元年 the first year) and Taiwan's (民國104年 is 2015).
+//   - Dates in numbers, with a four-digit year: year first is year, month, day (2015/01/07, Korean
+//     "2015. 1. 7."); dots after the day are day first (07.01.2015, as German, Russian and others
+//     write it); with / or -, a part over 12 says which comes first (25/03/2015, 03/25/2015).
+//     Otherwise (07/01/2015) the date is 7 January in most of the world and 1 July in the US, so it
+//     has both readings, as "1,234" has (decimal.ts). settleDates reads them all one way when
+//     options.dateOrder says which, or when the answer's other dates agree; failing that, step 4
+//     keeps the reading a source gives.
 //
 // A date without a year gets ISO 8601's form for one, "--01-07" (as vCard, RFC 6350, writes it),
 // and matches that day in any year.
 
+import { reading } from "./decimal.ts"
 import { boundary, type Num, newNum } from "./extract.ts"
 import { monthAbbreviations, monthNames } from "./months-cldr.ts"
 import { inside } from "./positions.ts"
@@ -39,8 +48,16 @@ const wordDateRes: RegExp[] = (() => {
   ].map((p) => new RegExp(p, "du"))
 })()
 
-/** Year, month, day with 年月日 (Chinese and Japanese; 号 and 號 for the day in Chinese) or 년월일 (Korean). */
-const cjkDateRe = /(?:(\d{4}) ?年 ?)?(\d{1,2}) ?月 ?(\d{1,2}) ?[日号號]|(?:(\d{4}) ?년 ?)?(\d{1,2}) ?월 ?(\d{1,2}) ?일/gu
+/** Year, month, day with 年月日 (Chinese and Japanese; 号 and 號 for the day in Chinese) or 년월일
+ * (Korean). The year may count from an era: 令和7年. */
+const cjkDateRe =
+  /(?:(?:(?<year>\d{4})|(?<era>令和|平成|昭和|大正|明治|民國|民国) ?(?<eraYear>\d{1,3}|元)) ?年 ?)?(?<month>\d{1,2}) ?月 ?(?<day>\d{1,2}) ?[日号號]/gu
+const koDateRe = /(?:(?<year>\d{4}) ?년 ?)?(?<month>\d{1,2}) ?월 ?(?<day>\d{1,2}) ?일/gu
+
+/** A day and month in either order, then a four-digit year; the separators must match (checked in
+ * numericDate). ymdDateRe: a year first. */
+const numericDateRe = /(?<a>\d{1,2})(?<sep1>[/.\-])(?<b>\d{1,2})(?<sep2>[/.\-])(?<year>\d{4})/gu
+const ymdDateRe = /(?<year>\d{4})(?<sep1>[/.\-]) ?(?<month>\d{1,2})(?<sep2>[/.\-]) ?(?<day>\d{1,2})\.?/gu
 
 const thai = /\p{Script=Thai}/u
 
@@ -60,14 +77,31 @@ export function wordDates(text: string, taken: Span[]): { ns: Num[]; spans: Span
     spans.push([best.start, best.end])
     pos = best.end
   }
-  for (const m of text.matchAll(cjkDateRe)) {
-    const start = m.index, end = start + m[0].length
-    if (inside(taken, start) || !boundary(text, start, end)) continue
-    const g = m[5] !== undefined ? 4 : 1 // Korean, or Chinese and Japanese
-    const n = dateAt(text, start, end, Number(m[g] ?? 0), Number(m[g + 1]), Number(m[g + 2]))
-    if (n) {
-      ns.push(n)
-      spans.push([start, end])
+  for (const re of [cjkDateRe, koDateRe]) {
+    for (const m of text.matchAll(re)) {
+      const start = m.index, end = start + m[0].length
+      if (inside(taken, start) || !boundary(text, start, end)) continue
+      const g = m.groups!
+      let y = Number(g.year ?? 0)
+      if (g.era !== undefined) {
+        y = eraStart[g.era] + (g.eraYear === "元" ? 1 : Number(g.eraYear)) // 元年: the era's first year
+      }
+      const n = dateAt(text, start, end, y, Number(g.month), Number(g.day))
+      if (n) {
+        ns.push(n)
+        spans.push([start, end])
+      }
+    }
+  }
+  for (const re of [ymdDateRe, numericDateRe]) {
+    for (const m of text.matchAll(re)) {
+      const start = m.index, end = start + m[0].length
+      if (inside(taken, start) || inside(spans, start) || !boundary(text, start, end)) continue
+      const n = numericDate(text, start, end, m.groups!, re === ymdDateRe)
+      if (n) {
+        ns.push(n)
+        spans.push([start, end])
+      }
     }
   }
   return { ns, spans }
@@ -100,6 +134,55 @@ function wordDate(text: string, start: number, end: number, m: RegExpExecArray):
   if (mo === 0 && y > 0) mo = monthAbbreviations.get(name) ?? 0 // an abbreviation only with a year
   if (thai.test(charAt(name, 0)) && y >= 2400) y -= 543 // the Buddhist era
   return dateAt(text, start, end, y, mo, d)
+}
+
+/** The year before each era's first: 令和1年 is 2019. 民國 counts from the Republic of China's
+ * founding in 1912, the way Taiwan writes years. */
+const eraStart: Record<string, number> = {
+  令和: 2018, 平成: 1988, 昭和: 1925, 大正: 1911, 明治: 1867,
+  民國: 1911, 民国: 1911,
+}
+
+/** A match of ymdDateRe or numericDateRe read as a date: undefined when its separators differ or no
+ * reading gives a real day. A day-and-month date that could be read both ways keeps the
+ * month-first reading in other. */
+function numericDate(text: string, start: number, end: number, g: Record<string, string>, yearFirst: boolean): Num | undefined {
+  if (g.sep1 !== g.sep2) return undefined
+  const y = Number(g.year)
+  if (yearFirst) return dateAt(text, start, end, y, Number(g.month), Number(g.day))
+  const a = Number(g.a), b = Number(g.b)
+  const dayFirst = dateAt(text, start, end, y, b, a)
+  const monthFirst = dateAt(text, start, end, y, a, b)
+  if (g.sep1 === ".") return dayFirst && { ...dayFirst, dateOrder: "day" } // 07.01.2015: dots are written day first
+  if (dayFirst && monthFirst && a !== b) {
+    return { ...dayFirst, other: { value: 0, decimals: 0, decimal_comma: false, iso: monthFirst.iso } }
+  }
+  if (dayFirst) return monthFirst ? dayFirst : { ...dayFirst, dateOrder: "day" } // 25/03/2015
+  if (monthFirst) return { ...monthFirst, dateOrder: "month" } // 03/25/2015
+  return undefined
+}
+
+/** Which comes first in a date like 07/01/2015. "auto" learns it from the answer's dates that can
+ * only be read one way (25/03/2015, 07.01.2015, 03/25/2015); when those don't settle it, each date
+ * is read both ways and the reading a source gives is kept. */
+export type DateOrder = "auto" | "day" | "month"
+
+/** Reads each date like 07/01/2015 one way when the order is known: from order, or else from the
+ * dates that show it beyond doubt, if they all agree. A date it can't settle keeps other, and step 4
+ * tries both readings. */
+export function settleDates(ns: Num[], order: DateOrder): Num[] {
+  if (order === "auto") {
+    const day = ns.filter((n) => n.dateOrder === "day").length
+    const month = ns.filter((n) => n.dateOrder === "month").length
+    if (day > 0 && month === 0) order = "day"
+    else if (month > 0 && day === 0) order = "month"
+  }
+  return ns.map((n) => {
+    if (n.kind !== "date" || !n.other) return n
+    if (order === "day") return { ...n, other: undefined }
+    if (order === "month") return reading(n, n.other)
+    return n
+  })
 }
 
 /** s in lower case as Go's strings.ToLower writes it: İ becomes i, not i with a dot above. */

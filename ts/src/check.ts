@@ -2,7 +2,9 @@
 
 import type { Conversion } from "./convert.ts"
 import type { Decimal, Reading } from "./decimal.ts"
-import { reading, settle } from "./decimal.ts"
+import { reading, readingNow, settle } from "./decimal.ts"
+import type { DateOrder } from "./dates.ts"
+import { settleDates } from "./dates.ts"
 import type { Op } from "./derive.ts"
 import { derive } from "./derive.ts"
 import type { Kind, Num } from "./extract.ts"
@@ -44,7 +46,7 @@ export interface Mark {
   decimal_comma?: boolean
   scale?: number
   /** The reading not used, for a number like "1,234". */
-  other?: { value: number; decimals: number; decimal_comma?: boolean }
+  other?: { value: number; decimals: number; decimal_comma?: boolean; iso?: string }
   status: Status
   /** Missing only when no source value could be compared at all. */
   match?: Match
@@ -105,6 +107,8 @@ export interface MatchState extends Value {
 export interface Options {
   /** The answer's decimal mark; "auto" (the default) works it out (see decimal.ts). */
   decimal?: Decimal
+  /** Day or month first in dates like 07/01/2015; "auto" (the default) works it out (see dates.ts). */
+  dateOrder?: DateOrder
 }
 
 /** Marks every number in answer against the numbers in sources. */
@@ -115,7 +119,7 @@ export function check(answer: string, sources: Source[], options: Options = {}):
 /** check, before the marks are trimmed to what the Go library writes in JSON. */
 export function checkStates(answer: string, sources: Source[], options: Options = {}): MarkState[] {
   // Step 1 and 2: the answer's numbers, with doubtful readings settled where the answer allows.
-  const numbers = settle(extractNumbers(answer), options.decimal ?? "auto")
+  const numbers = settleDates(settle(extractNumbers(answer), options.decimal ?? "auto"), options.dateOrder ?? "auto")
 
   // Step 3: every number in every source.
   const values = sources.flatMap(sourceValues)
@@ -139,7 +143,7 @@ function markBothReadings(n: Num, values: Value[]): MarkState {
   if (!n.other) return m
   const other = mark(reading(n, n.other), values)
   if (rank(other.status) > rank(m.status)) {
-    other.other = { value: n.value, decimals: n.decimals, decimal_comma: n.decimal_comma } // the reading not used
+    other.other = readingNow(n) // the reading not used
     m = other
   }
   return { ...m, ambiguous: true }

@@ -58,6 +58,8 @@ export interface Num {
 
   /** The decimal mark the number shows beyond doubt, if any. Not part of the public result. */
   shows: DecimalMark
+  /** For a date in numbers, the order it shows beyond doubt (dates.ts); "" if none. Not public. */
+  dateOrder: "" | "day" | "month"
   /** scale comes from a Chinese, Japanese or Korean unit, so smaller parts may follow. Not public. */
   cjkUnit: boolean
 }
@@ -67,7 +69,7 @@ export function newNum(text: string, start: number, end: number, fields: Partial
   return {
     text: text.slice(start, end), start, end, value: 0, decimals: 0, kind: "plain", role: "", iso: "", unit: "",
     approx: false, signed: false, words: false, decimal_comma: false, scale: 0,
-    shows: "", cjkUnit: false, ...fields,
+    shows: "", dateOrder: "", cjkUnit: false, ...fields,
   }
 }
 

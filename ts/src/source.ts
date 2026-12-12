@@ -1,6 +1,7 @@
 // Step 3: list the numbers in each tool result, and read units from JSON key names. Port of source.go.
 
 import { currencyCodes } from "./currency.ts"
+import { settleDates } from "./dates.ts"
 import { settle } from "./decimal.ts"
 import type { Kind, Num } from "./extract.ts"
 import { extractNumbers } from "./extract.ts"
@@ -143,10 +144,13 @@ function code(s: Source, out: Value[], path: string, text: string): void {
 }
 
 function fromText(s: Source, out: Value[], path: string, text: string): void {
-  for (const n of settle(extractNumbers(text), "auto")) { // still unsettled: read the English way
+  for (const n of settleDates(settle(extractNumbers(text), "auto"), "auto")) { // still unsettled: read the English way
     let role = n.role
     if (path !== "" && role === "" && isBareWhole(n)) role = "either" // "Room 101": may name or count
-    out.push({ source: s.name, path, value: n.value, kind: n.kind, role, iso: n.iso, unit: n.unit, text: trimSpace(n.text) })
+    const v: Value = { source: s.name, path, value: n.value, kind: n.kind, role, iso: n.iso, unit: n.unit, text: trimSpace(n.text) }
+    out.push(v)
+    // 07/01/2015 with nothing to settle it: either day may be meant
+    if (n.kind === "date" && n.other) out.push({ ...v, iso: n.other.iso })
   }
 }
 

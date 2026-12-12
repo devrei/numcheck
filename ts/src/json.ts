@@ -32,6 +32,7 @@ export function numberJSON(n: Num): NumberJSON {
 function readingJSON(r: Reading): NonNullable<Mark["other"]> {
   const out: NonNullable<Mark["other"]> = { value: r.value, decimals: r.decimals }
   put(out, "decimal_comma", r.decimal_comma)
+  put(out, "iso", r.iso)
   return out
 }
 

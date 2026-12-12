@@ -2,6 +2,8 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import { check } from "../src/check.ts"
+import { settleDates } from "../src/dates.ts"
+import { explain } from "../src/explain.ts"
 import { extractNumbers } from "../src/extract.ts"
 import { idKey } from "../src/identifiers.ts"
 import { isIDKey, sourceValues } from "../src/source.ts"
@@ -90,4 +92,24 @@ test("extractNumbers reads dates written with month names or 年月日", () => {
     const got = extractNumbers(text).filter((n) => n.kind === "date").map((n) => `${n.text}=${n.iso}`)
     assert.equal(got.join(" "), want, text)
   }
+})
+
+test("all-number dates and era years, settled day or month first", () => {
+  const cases: [string, string][] = [
+    ["令和7年1月7日", "令和7年1月7日=2025-01-07"], ["令和元年5月1日", "令和元年5月1日=2019-05-01"],
+    ["民國104年1月7日", "民國104年1月7日=2015-01-07"], ["2015. 1. 7.", "2015. 1. 7.=2015-01-07"],
+    ["07.01.2015", "07.01.2015=2015-01-07"], ["03/25/2015", "03/25/2015=2015-03-25"],
+    ["07/01/2015", "07/01/2015=2015-01-07/2015-07-01"],
+    ["from 03/25/2015 to 07/04/2015", "03/25/2015=2015-03-25 07/04/2015=2015-07-04"],
+    ["07/01-2015", ""], ["1.234.567", ""],
+  ]
+  for (const [text, want] of cases) {
+    const got = settleDates(extractNumbers(text), "auto").filter((n) => n.kind === "date")
+      .map((n) => `${n.text}=${n.iso}` + (n.other ? `/${n.other.iso}` : ""))
+    assert.equal(got.join(" "), want, text)
+  }
+  const us = [{ name: "s", data: { due: "2015-07-01" } }]
+  assert.equal(check("Due 07/01/2015.", us)[0].status, "found")
+  assert.equal(check("Due 07/01/2015.", us, { dateOrder: "day" })[0].status, "not_found")
+  assert.equal(explain(check("Due 07/01/2015.", us)[0]), "07/01/2015 found (read as 2015-07-01; s: due)")
 })

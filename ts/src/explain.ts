@@ -16,7 +16,7 @@ export function explain(m: Mark): string {
   if (!m.match) return text + " not found"
   let where = m.match.source
   if (m.match.path) where += ": " + m.match.path
-  if (m.ambiguous) where = "read as " + formatFloat(m.value) + "; " + where
+  if (m.ambiguous) where = "read as " + (m.kind === "date" ? m.iso : formatFloat(m.value)) + "; " + where // 07/01/2015 read as 2015-01-07
   if (m.words) where = "read as " + format({ kind: m.kind, decimals: 0 }, m.value) + "; " + where // "a third": 33%
   if (m.status === "derived") {
     const w = m.match.with!

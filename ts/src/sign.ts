@@ -9,6 +9,7 @@
 //     Japanese, where words touch numbers: 変化は－５％);
 //   - "costs – 5 pounds" is a dash in a sentence: a sign must touch its number.
 
+import { currencyBefore, currencyBeforePattern } from "./currency.ts"
 import type { Num } from "./extract.ts"
 import { charBefore, isDigit, isLetter, isUnspaced, lastChar } from "./text.ts"
 import { alternation, tail, wordsBefore } from "./words.ts"
@@ -33,6 +34,8 @@ const minusWords = [
 const minusBeforeRe = new RegExp(wordsBefore(minusWords) + "[ \\u{00A0}]*$", "u")
 /** Finds just the word, without the character before it. */
 const minusWordRe = new RegExp(alternation(minusWords) + "[ \\u{00A0}]*$", "u")
+/** A currency written before the sign, "£-12", standing on its own. */
+const currencyBeforeSignRe = new RegExp("(?:^|[^\\p{L}])(" + currencyBeforePattern + ")[ \\u{00A0}\\u{202F}]?$", "du")
 
 /** Gives each number the sign written before it, if any, widening the number to take it in. Dates
  * and clock times have no sign. */
@@ -48,6 +51,17 @@ export function withSigns(text: string, ns: Num[]): Num[] {
     }
     n.start = sign.start
     n.text = text.slice(sign.start, n.end)
+    if (n.kind === "plain" && !n.unit) { // "£-12": the currency comes before the sign
+      const { lead, offset } = tail(text, n.start)
+      const m = currencyBeforeSignRe.exec(lead)
+      if (m) {
+        const [at] = m.indices![1]!
+        n.kind = "money"
+        n.unit = currencyBefore[m[1]!]!
+        n.start = offset + at
+        n.text = text.slice(n.start, n.end)
+      }
+    }
   }
   return ns
 }

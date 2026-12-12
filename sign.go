@@ -39,6 +39,8 @@ var (
 	minusBeforeRe = regexp.MustCompile(wordsBefore(minusWords) + `[ \x{00A0}]*$`)
 	// minusWordRe finds just the word, without the character before it.
 	minusWordRe = regexp.MustCompile(alternation(minusWords) + `[ \x{00A0}]*$`)
+	// currencyBeforeSignRe matches a currency written before the sign, "£-12", standing on its own.
+	currencyBeforeSignRe = regexp.MustCompile(`(?:^|[^\pL])(` + currencyBeforePattern + `)` + sp + `$`)
 )
 
 // withSigns gives each number the sign written before it, if any, widening the number to take it
@@ -61,6 +63,13 @@ func withSigns(text string, ns []Number) []Number {
 			}
 		}
 		n.Start, n.Text = start, text[start:n.End]
+		if n.Kind == Plain && n.Unit == "" { // "£-12": the currency comes before the sign
+			lead, offset := tail(text, start)
+			if m := currencyBeforeSignRe.FindStringSubmatchIndex(lead); m != nil {
+				n.Kind, n.Unit = Money, currencyBefore[lead[m[2]:m[3]]]
+				n.Start, n.Text = offset+m[2], text[offset+m[2]:n.End]
+			}
+		}
 	}
 	return ns
 }

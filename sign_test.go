@@ -16,6 +16,8 @@ func TestSigns(t *testing.T) {
 		{"en dash as minus", "it fell to –12 °C", []string{"–12"}, []float64{-12}},
 		{"no-break hyphen", "it fell to \u201140 °C", []string{"\u201140"}, []float64{-40}},
 		{"before a currency", "a loss of -£12.50", []string{"-£12.50"}, []float64{-12.5}},
+		{"currency before the sign", "balance £-12.50", []string{"£-12.50"}, []float64{-12.5}},
+		{"code before the sign", "net USD -40", []string{"USD -40"}, []float64{-40}},
 		{"plus", "up +5%", []string{"+5%"}, []float64{5}},
 		{"at the start", "-3 kWh net", []string{"-3 kWh"}, []float64{-3}},
 		{"in brackets", "net (-3 kWh)", []string{"-3 kWh"}, []float64{-3}},

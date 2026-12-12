@@ -38,6 +38,8 @@ const cases: [string, Want[]][] = [
   ["twice as much", [["twice", 2, 0, "multiple", "", true]]],
   ["a change of −5%", [["−5%", -5, 0, "percent", "", false]]],
   ["minus 3 kWh", [["minus 3 kWh", -3, 0, "plain", "kWh", false]]],
+  ["balance £-12.50", [["£-12.50", -12.5, 2, "money", "£", false]]], // the currency before the sign
+  ["net USD -40", [["USD -40", -40, 0, "money", "$", false]]],
   ["fell to \u201140 °C", [["\u201140", -40, 0, "plain", "", false]]], // a no-break hyphen as a minus
 ]
 

@@ -2401,6 +2401,220 @@
      "status": "near"
     }
    ]
+  },
+  {
+   "name": "τ-bench: a sum worked out wrongly",
+   "note": "From a τ-bench airline conversation (MIT licence), trimmed; Claude 3.5 Sonnet. The answer writes out its sums. $171 × 2 is $342, not $402: miscalculated. $402 + $306 = $708 adds up, but $402 is wrong, so $708 doesn't trace.",
+   "answer": "7WPL39 (DEN → DFW → EWR):\n- Price per passenger: $77 + $94 = $171\n- Total for 2 passengers: $171 × 2 = $402\n\n3EMQJ6 (ORD → ATL → SEA → JFK → ORD):\n- Price for 1 passenger: $89 + $65 + $58 + $94 = $306\n\nTotal cost for all upcoming flights: $402 + $306 = $708",
+   "sources": [
+    {
+     "name": "get_reservation_details",
+     "data": {
+      "reservation_id": "7WPL39",
+      "cabin": "basic_economy",
+      "flights": [
+       {
+        "origin": "DEN",
+        "destination": "DFW",
+        "flight_number": "HAT246",
+        "price": 77
+       },
+       {
+        "origin": "DFW",
+        "destination": "EWR",
+        "flight_number": "HAT142",
+        "price": 94
+       }
+      ]
+     }
+    },
+    {
+     "name": "get_reservation_details",
+     "data": {
+      "reservation_id": "3EMQJ6",
+      "cabin": "basic_economy",
+      "flights": [
+       {
+        "origin": "ORD",
+        "destination": "ATL",
+        "flight_number": "HAT223",
+        "price": 89
+       },
+       {
+        "origin": "ATL",
+        "destination": "SEA",
+        "flight_number": "HAT239",
+        "price": 65
+       },
+       {
+        "origin": "SEA",
+        "destination": "JFK",
+        "flight_number": "HAT021",
+        "price": 58
+       },
+       {
+        "origin": "JFK",
+        "destination": "ORD",
+        "flight_number": "HAT079",
+        "price": 94
+       }
+      ]
+     }
+    }
+   ],
+   "expect": [
+    {
+     "text": "$77",
+     "status": "found"
+    },
+    {
+     "text": "$94",
+     "status": "found"
+    },
+    {
+     "text": "$171",
+     "status": "derived"
+    },
+    {
+     "text": "2",
+     "status": "not_found"
+    },
+    {
+     "text": "$171",
+     "status": "derived"
+    },
+    {
+     "text": "2",
+     "status": "not_found"
+    },
+    {
+     "text": "$402",
+     "status": "miscalculated"
+    },
+    {
+     "text": "1",
+     "status": "not_found"
+    },
+    {
+     "text": "$89",
+     "status": "found"
+    },
+    {
+     "text": "$65",
+     "status": "found"
+    },
+    {
+     "text": "$58",
+     "status": "found"
+    },
+    {
+     "text": "$94",
+     "status": "found"
+    },
+    {
+     "text": "$306",
+     "status": "derived"
+    },
+    {
+     "text": "$402",
+     "status": "not_found"
+    },
+    {
+     "text": "$306",
+     "status": "derived"
+    },
+    {
+     "text": "$708",
+     "status": "not_found"
+    }
+   ]
+  },
+  {
+   "name": "τ-bench: a price difference added up wrongly",
+   "note": "From a τ-bench retail conversation (MIT licence), trimmed; Claude 3.5 Sonnet. $47.01 and $21.91 are the right differences, but they add up to $68.92, not $69.02.",
+   "answer": "1. Change the black luggage set (current price: $452.28) to red luggage set (new price: $499.29)\n2. Change the 31-inch graphic skateboard (current price: $195.15) to 34-inch custom design skateboard (new price: $217.06)\n\nTotal price difference: You would need to pay an additional $69.02 ($47.01 for luggage + $21.91 for skateboard)",
+   "sources": [
+    {
+     "name": "get_product_details",
+     "data": {
+      "name": "Luggage Set",
+      "variants": {
+       "5209958006": {
+        "options": {
+         "color": "black"
+        },
+        "price": 452.28
+       },
+       "7160999700": {
+        "options": {
+         "color": "red"
+        },
+        "price": 499.29
+       }
+      }
+     }
+    },
+    {
+     "name": "get_product_details",
+     "data": {
+      "name": "Skateboard",
+      "variants": {
+       "3098764622": {
+        "options": {
+         "length": "31 inch",
+         "design": "graphic"
+        },
+        "price": 195.15
+       },
+       "6956751343": {
+        "options": {
+         "length": "34 inch",
+         "design": "custom"
+        },
+        "price": 217.06
+       }
+      }
+     }
+    }
+   ],
+   "expect": [
+    {
+     "text": "$452.28",
+     "status": "found"
+    },
+    {
+     "text": "$499.29",
+     "status": "found"
+    },
+    {
+     "text": "31",
+     "status": "found"
+    },
+    {
+     "text": "$195.15",
+     "status": "found"
+    },
+    {
+     "text": "34",
+     "status": "found"
+    },
+    {
+     "text": "$217.06",
+     "status": "found"
+    },
+    {
+     "text": "$69.02",
+     "status": "miscalculated"
+    },
+    {
+     "text": "$47.01",
+     "status": "derived"
+    },
+    {
+     "text": "$21.91",
+     "status": "derived"
+    }
+   ]
   }
  ]
 }

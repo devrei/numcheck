@@ -1,0 +1,221 @@
+package numcheck
+
+import (
+	"fmt"
+	"math"
+	"strconv"
+	"strings"
+)
+
+// Status is what Check found for one number.
+type Status string
+
+const (
+	Found    Status = "found"     // a source value gives it, once rounded the way the answer rounds it
+	Near     Status = "near"      // within Tolerance of a source value, but not a rounding of it
+	NotFound Status = "not_found" // nothing close; Match, if any, is the closest value
+)
+
+// Tolerance is how far (as a share of the source value) a number may be from it and still be near.
+// An answer that hedges ("about", "roughly") gets ApproxTolerance instead.
+const (
+	Tolerance       = 0.05
+	ApproxTolerance = 0.10
+)
+
+// Mark is one number in the answer and what Check found for it.
+type Mark struct {
+	Number
+	Status Status `json:"status"`
+	Match  *Match `json:"match,omitempty"`
+}
+
+// Match is the source value a number was compared with.
+type Match struct {
+	Value
+	As  float64 `json:"as"`            // the source value in the answer's terms: 0.4127 as 41.27 for "41%"
+	How string  `json:"how,omitempty"` // the conversion used, if any: "as a percentage", "pence as pounds"
+}
+
+// Check marks every number in answer against the numbers in sources.
+func Check(answer string, sources []Source) []Mark {
+	var values []Value
+	for _, s := range sources {
+		values = append(values, s.Values()...)
+	}
+	numbers := Extract(answer)
+	marks := make([]Mark, len(numbers))
+	for i, n := range numbers {
+		marks[i] = mark(n, values)
+	}
+	return marks
+}
+
+type reading struct {
+	as  float64
+	how string
+}
+
+func mark(n Number, values []Value) Mark {
+	best := Mark{Number: n, Status: NotFound}
+	bestGap := math.Inf(1)
+	for _, v := range values {
+		if n.Kind == Date {
+			if v.Kind == Date && v.Text == n.Text {
+				return Mark{Number: n, Status: Found, Match: &Match{Value: v}}
+			}
+			continue
+		}
+		for _, r := range readings(n, v) {
+			st, gap := compare(n, r.as)
+			if rank(st) > rank(best.Status) || (st == best.Status && better(gap, r.how, bestGap, best.Match)) {
+				best = Mark{Number: n, Status: st, Match: &Match{Value: v, As: r.as, How: r.how}}
+				bestGap = gap
+			}
+		}
+	}
+	return best
+}
+
+// readings are the ways a source value may appear in the answer, given how the answer writes it.
+func readings(n Number, v Value) []reading {
+	if v.Kind == Date {
+		return nil
+	}
+	direct := []reading{{v.Value, ""}}
+	switch n.Kind {
+	case Percent:
+		switch v.Kind {
+		case Percent:
+			return direct
+		case Plain:
+			return []reading{{v.Value, ""}, {v.Value * 100, "as a percentage"}}
+		}
+	case Money:
+		switch {
+		case v.Kind == Money && v.Unit == n.Unit:
+			return direct
+		case v.Kind == Money && v.Unit == "p" && n.Unit != "p":
+			return []reading{{v.Value / 100, "pence as pounds"}}
+		case v.Kind == Money && v.Unit != "p" && n.Unit == "p":
+			return []reading{{v.Value * 100, "pounds as pence"}}
+		case v.Kind == Plain && n.Unit == "p":
+			return []reading{{v.Value, ""}, {v.Value * 100, "pounds as pence"}}
+		case v.Kind == Plain:
+			return []reading{{v.Value, ""}, {v.Value / 100, "pence as pounds"}}
+		}
+	case Time:
+		if v.Kind == Time || v.Kind == Plain {
+			return direct
+		}
+	case Plain:
+		if v.Kind == Percent || v.Kind == Money || v.Kind == Time {
+			return direct
+		}
+		switch n.Unit {
+		case "kWh", "kW":
+			return []reading{{v.Value, ""}, {v.Value / 1000, "Wh as kWh"}}
+		case "Wh", "W":
+			return []reading{{v.Value, ""}, {v.Value * 1000, "kWh as Wh"}}
+		}
+		return direct
+	}
+	return nil
+}
+
+// compare says whether as, rounded to the answer's decimals, gives the answer's number, and how far
+// apart they are as a share of as.
+func compare(n Number, as float64) (Status, float64) {
+	gap := math.Abs(n.Value - as)
+	if as != 0 {
+		gap /= math.Abs(as)
+	} else if n.Value != 0 {
+		gap = math.Inf(1)
+	}
+	scale := math.Pow(10, float64(n.Decimals))
+	if n.Kind == Time {
+		scale = 60 // "16:00" shows minutes
+	}
+	if math.Abs(math.Round(as*scale)-n.Value*scale) < 1e-6 {
+		return Found, gap
+	}
+	tol := Tolerance
+	if n.Approx {
+		tol = ApproxTolerance
+	}
+	if gap <= tol {
+		return Near, gap
+	}
+	return NotFound, gap
+}
+
+func rank(s Status) int {
+	switch s {
+	case Found:
+		return 2
+	case Near:
+		return 1
+	}
+	return 0
+}
+
+// better prefers the closer reading, then one with no conversion.
+func better(gap float64, how string, bestGap float64, best *Match) bool {
+	if best == nil || gap < bestGap-1e-12 {
+		return true
+	}
+	return math.Abs(gap-bestGap) <= 1e-12 && how == "" && best.How != ""
+}
+
+// Explain says in words what was found: `42% near 41.27% (timing: shares.before, 0.4127 as a percentage)`.
+func (m Mark) Explain() string {
+	text := strings.TrimSpace(m.Text)
+	if m.Match == nil {
+		return text + " not found"
+	}
+	where := m.Match.Source
+	if m.Match.Path != "" {
+		where += ": " + m.Match.Path
+	}
+	if m.Match.How != "" {
+		orig := m.Match.Text
+		if orig == "" {
+			orig = format(Number{Kind: Plain, Decimals: 2}, m.Match.Value.Value)
+		}
+		where += ", " + orig + " " + m.Match.How
+	}
+	shown := m.Match.Text
+	if m.Kind != Date {
+		shown = format(m.Number, m.Match.As)
+	}
+	switch m.Status {
+	case Found:
+		return fmt.Sprintf("%s found (%s)", text, where)
+	case Near:
+		return fmt.Sprintf("%s near %s (%s)", text, shown, where)
+	}
+	return fmt.Sprintf("%s not found; closest %s (%s)", text, shown, where)
+}
+
+// format writes v the way n is written, with two more decimals than n shows (at most 4).
+func format(n Number, v float64) string {
+	if n.Kind == Time {
+		h := math.Floor(v)
+		return fmt.Sprintf("%02d:%02d", int(h), int(math.Round((v-h)*60)))
+	}
+	s := strconv.FormatFloat(v, 'f', -1, 64)
+	if d := min(n.Decimals+2, 4); strings.Contains(s, ".") && len(s)-strings.Index(s, ".")-1 > d {
+		s = strings.TrimRight(strings.TrimRight(strconv.FormatFloat(v, 'f', d, 64), "0"), ".")
+	}
+	switch {
+	case n.Kind == Percent:
+		return s + "%"
+	case n.Kind == Money && n.Unit == "p":
+		return s + "p"
+	case n.Kind == Money:
+		return n.Unit + s
+	case n.Unit != "":
+		return s + " " + n.Unit
+	}
+	return s
+}

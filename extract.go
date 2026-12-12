@@ -123,7 +123,7 @@ func Extract(text string) []Number {
 
 // extractASCII finds the numbers in a text whose digits are already 0-9.
 func extractASCII(text string) []Number {
-	out, taken := isoPositions(text) // "2015-01-07", "2015-01-07T16:00:00Z", "14:30:15" (positions.go)
+	out, taken := isoPositions(text)            // "2015-01-07", "2015-01-07T16:00:00Z", "14:30:15" (positions.go)
 	taken = append(taken, listMarkers(text)...) // "1." "2." in a numbered list (markdown.go)
 
 	gCur, gPct, gNum, gMin, gScale, gUnit := group("cur"), group("pct"), group("num"), group("min"), group("scale"), group("unit")

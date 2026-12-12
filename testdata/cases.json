@@ -1740,6 +1740,46 @@
      "status": "derived"
     }
    ]
+  },
+  {
+   "name": "signs: negative changes",
+   "note": "The source gives year-on-year changes as negative shares and a negative net. 'fell 5.2%' drops the sign, as prose does; '-3.2 kWh' keeps it; '+5.2%' has the wrong sign; the 4-7 is a range, not -7.",
+   "answer": "Use fell 5.2% on last year, a net -3.2 kWh, mostly between 4-7 p.m. Exports rose +5.2%.",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "change_share": -0.052,
+      "net_kwh": -3.2,
+      "peak": [
+       16,
+       19
+      ]
+     }
+    }
+   ],
+   "expect": [
+    {
+     "text": "5.2%",
+     "status": "found"
+    },
+    {
+     "text": "-3.2 kWh",
+     "status": "found"
+    },
+    {
+     "text": "4",
+     "status": "found"
+    },
+    {
+     "text": "7 p.m.",
+     "status": "found"
+    },
+    {
+     "text": "+5.2%",
+     "status": "not_found"
+    }
+   ]
   }
  ]
 }

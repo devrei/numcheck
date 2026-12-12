@@ -14,6 +14,18 @@ Each number in the answer is marked:
 
 ![numcheck run on two real answers: in the first, 42% is marked near because the tool said 0.41; in the second, £0.47 is marked derived: the model worked it out as 1.43 kWh × 33p](docs/numcheck.gif)
 
+### Not every number is a quantity
+
+"Order A-1043 has 3 items" holds two numbers that do different jobs: 3 counts, and A-1043 names. numcheck reads each number's role and compares it only in ways that make sense for that role, so the digits of a SKU can't confirm a stock count.
+
+| Role | Examples | Compared |
+|---|---|---|
+| quantity | £42.50, 3 hours, 41%, a JSON number | as a number: rounding, conversions, near, derived |
+| identifier | `A-1043`, `SKU20417`, `#1043`; any value under a key like `order_id`, `sku`, `booking_ref`, `postcode`, `phone_number` | only as the same code, ignoring case and separators; one typo is near |
+| either | a bare whole number inside a JSON string: `"Room 101"` | both ways |
+
+A code is read as an identifier when it has at least three digits and starts with a letter or follows `#`, `№`, `No.` or `Nr.`; `A4`, `MP3` and `COVID-19` stay as they are. A bare whole number in the answer ("Order 1043") may also match an identifier.
+
 Try it in the browser: the [playground](https://devrei.github.io/numcheck/) checks an answer as you type, with the real examples below and answers in other languages.
 
 How each mark is decided, step by step, is in [doc.go](doc.go); each step has its own file.
@@ -87,6 +99,7 @@ numcheck checks that numbers trace to the tool results. It does not check that t
 
 - **Tool results only.** A number that is right in the world but absent from the tool results is not found; a wrong number in a tool result is found.
 - **Numbers, not meaning.** If the answer says 41% of uses start *after* 7 p.m. when the tool said *before* 4 p.m., the 41% is still found. One chance match with a bare number also shows as found; only single digits and numbers several values give are marked weak.
+- **Identifiers are guessed too.** A key counts as an id key by its last word (`order_id`, `booking_ref`, but not `invoice_total`). A phone number in the answer is still read as separate numbers (`+44`, `20`, `7946`…).
 - **Units are guessed from key names.** `price_p`, `cost_gbp`, `wh_by_hour`, `share_of_uses` are understood; other naming is matched more loosely. `price_p` is read as pence, not pence per kWh.
 - **Derived numbers use two values** and the combinations listed in [derive.go](derive.go). A figure worked out from three values (washer ÷ (washer + dryer)) is not found.
 - **Rounding must be right to be found.** 26% against a source's 26.58% is near, not found, because 26.58 rounds to 27.

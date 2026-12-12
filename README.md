@@ -65,6 +65,20 @@ for _, m := range marks {
 
 `testdata/cases.json` holds the cases every implementation must pass.
 
+## TypeScript
+
+[ts/](ts/) is the same library in TypeScript, for apps written in JavaScript and for the browser. It follows the Go code file for file, gives the same marks and the same JSON, and passes the same shared cases; CI runs both.
+
+```ts
+import { check, explain } from "numcheck"
+
+for (const m of check(answer, [{ name: "appliance_timing", data: toolResult }])) {
+  console.log(explain(m))
+}
+```
+
+It isn't on npm yet; see [ts/README.md](ts/README.md) to build it.
+
 ## Limitations
 
 numcheck checks that numbers trace to the tool results. It does not check that they are true, or that they are used for the right thing.

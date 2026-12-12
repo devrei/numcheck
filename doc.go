@@ -54,6 +54,10 @@
 //     values: 1.43 kWh × 33p = £0.47. Only values with known units, in combinations whose units fit,
 //     and only exact roundings count, so chance matches stay rare.
 //
+//  7. Say how sure each mark is (confidence.go). Found, weak and derived numbers get a Confidence,
+//     high, medium or low, with the Doubts behind it: few digits against a value nothing describes,
+//     a unit left off, more than one value giving it, a dropped sign, no year. The worst decides.
+//
 // Explain (explain.go) turns a Mark into one line of words, and the numcheck command
 // (cmd/numcheck) prints a whole answer with its numbers coloured by status.
 package numcheck

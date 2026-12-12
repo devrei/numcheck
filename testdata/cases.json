@@ -1,0 +1,395 @@
+{
+ "about": "Shared test cases: every implementation of numcheck must give these marks. 'expect' lists every number in the answer, in order, with the status it should get.",
+ "cases": [
+  {
+   "name": "appliance-usage: dishwasher timing, misquoted share",
+   "note": "A real answer from a local model in the appliance-usage Ask panel (home 2, REFIT data). The tool said 0.41 of uses start before 16:00; the answer says 42%.",
+   "answer": "The dishwasher uses about 1.43 kWh per cycle, and roughly 42 % of its cycles start before 16:00, 32 % during the 16:00‑19:00 peak and 26 % after 19:00.  \nBecause your tariff is flat (33 p/kWh at all hours), moving a use to a cheaper time would not reduce its cost.  \nThe only savings would come from a tariff that charges more during the peak, which these data do not model.",
+   "sources": [
+    {
+     "name": "appliance_timing",
+     "data": {
+      "home": 2,
+      "appliance": "Dishwasher",
+      "always_on": false,
+      "whole_year": {
+       "kwh": 505.2,
+       "cost_gbp": 166.7
+      },
+      "average_day_wh_by_hour": [
+       10.1,
+       8.6,
+       5.9,
+       4.8,
+       4.7,
+       1.6,
+       8.1,
+       41.1,
+       72.2,
+       75.9,
+       42.1,
+       35.9,
+       46.3,
+       63,
+       58.5,
+       42.3,
+       58.2,
+       83.9,
+       162.2,
+       207.4,
+       152.3,
+       100.5,
+       58.8,
+       36.8
+      ],
+      "busiest_hours": [
+       {
+        "hour": "19:00-20:00",
+        "wh": 207.4
+       },
+       {
+        "hour": "18:00-19:00",
+        "wh": 162.2
+       },
+       {
+        "hour": "20:00-21:00",
+        "wh": 152.3
+       }
+      ],
+      "kwh_by_weekday": {
+       "Mon": 1.452,
+       "Tue": 1.17,
+       "Wed": 1.465,
+       "Thu": 1.455,
+       "Fri": 1.258,
+       "Sat": 1.448,
+       "Sun": 1.422
+      },
+      "usual_start_hours": [
+       {
+        "hour": "17:00",
+        "share_of_uses": 0.14
+       },
+       {
+        "hour": "18:00",
+        "share_of_uses": 0.13
+       },
+       {
+        "hour": "19:00",
+        "share_of_uses": 0.13
+       }
+      ],
+      "uses_starting": {
+       "before 16:00": 0.41,
+       "16:00-19:00": 0.32,
+       "from 19:00": 0.26
+      },
+      "per_use_kwh": {
+       "typical": 1.43,
+       "most_from": 1.325,
+       "most_to": 1.51
+      },
+      "evening_peak": {
+       "hours": "16:00-19:00",
+       "share_of_its_energy": 0.219,
+       "kwh_a_year_in_peak": 110.6,
+       "cost_a_year_in_peak_gbp": 36.51
+      },
+      "price_p": 33
+     }
+    }
+   ],
+   "expect": [
+    {
+     "text": "1.43 kWh",
+     "status": "found"
+    },
+    {
+     "text": "42 %",
+     "status": "near"
+    },
+    {
+     "text": "16:00",
+     "status": "found"
+    },
+    {
+     "text": "32 %",
+     "status": "found"
+    },
+    {
+     "text": "16:00",
+     "status": "found"
+    },
+    {
+     "text": "19:00",
+     "status": "found"
+    },
+    {
+     "text": "26 %",
+     "status": "found"
+    },
+    {
+     "text": "19:00",
+     "status": "found"
+    },
+    {
+     "text": "33 p",
+     "status": "found"
+    }
+   ]
+  },
+  {
+   "name": "appliance-usage: dishwasher timing, correct shares",
+   "note": "A later answer to the same question. Every figure traces to the tool except £0.47, which the model worked out (1.43 kWh × 33p = 47.2p): a derived number, not in the tool result.",
+   "answer": "The dishwasher uses about 1.43 kWh per cycle, and roughly 41 % of its uses start before 4 p.m., 32 % during the 4‑7 p.m. peak, and 26 % after 7 p.m.  \nBecause your tariff charges the same rate at every hour, running it earlier or later would not change its energy cost – the cost stays the same.  \nIf you wanted to avoid the 4‑7 p.m. peak, you could schedule it before 4 p.m. or after 7 p.m., but it would cost the same £0.47 per cycle (at 33 pence per kWh).",
+   "sources": [
+    {
+     "name": "appliance_timing",
+     "data": {
+      "home": 2,
+      "appliance": "Dishwasher",
+      "always_on": false,
+      "whole_year": {
+       "kwh": 505.2,
+       "cost_gbp": 166.7
+      },
+      "average_day_wh_by_hour": [
+       10.1,
+       8.6,
+       5.9,
+       4.8,
+       4.7,
+       1.6,
+       8.1,
+       41.1,
+       72.2,
+       75.9,
+       42.1,
+       35.9,
+       46.3,
+       63,
+       58.5,
+       42.3,
+       58.2,
+       83.9,
+       162.2,
+       207.4,
+       152.3,
+       100.5,
+       58.8,
+       36.8
+      ],
+      "busiest_hours": [
+       {
+        "hour": "19:00-20:00",
+        "wh": 207.4
+       },
+       {
+        "hour": "18:00-19:00",
+        "wh": 162.2
+       },
+       {
+        "hour": "20:00-21:00",
+        "wh": 152.3
+       }
+      ],
+      "kwh_by_weekday": {
+       "Mon": 1.452,
+       "Tue": 1.17,
+       "Wed": 1.465,
+       "Thu": 1.455,
+       "Fri": 1.258,
+       "Sat": 1.448,
+       "Sun": 1.422
+      },
+      "usual_start_hours": [
+       {
+        "hour": "17:00",
+        "share_of_uses": 0.14
+       },
+       {
+        "hour": "18:00",
+        "share_of_uses": 0.13
+       },
+       {
+        "hour": "19:00",
+        "share_of_uses": 0.13
+       }
+      ],
+      "uses_starting": {
+       "before 16:00": 0.41,
+       "16:00-19:00": 0.32,
+       "from 19:00": 0.26
+      },
+      "per_use_kwh": {
+       "typical": 1.43,
+       "most_from": 1.325,
+       "most_to": 1.51
+      },
+      "evening_peak": {
+       "hours": "16:00-19:00",
+       "share_of_its_energy": 0.219,
+       "kwh_a_year_in_peak": 110.6,
+       "cost_a_year_in_peak_gbp": 36.51
+      },
+      "price_p": 33
+     }
+    }
+   ],
+   "expect": [
+    {
+     "text": "1.43 kWh",
+     "status": "found"
+    },
+    {
+     "text": "41 %",
+     "status": "found"
+    },
+    {
+     "text": "4 p.m.",
+     "status": "found"
+    },
+    {
+     "text": "32 %",
+     "status": "found"
+    },
+    {
+     "text": "4",
+     "status": "found"
+    },
+    {
+     "text": "7 p.m.",
+     "status": "found"
+    },
+    {
+     "text": "26 %",
+     "status": "found"
+    },
+    {
+     "text": "7 p.m.",
+     "status": "found"
+    },
+    {
+     "text": "4",
+     "status": "found"
+    },
+    {
+     "text": "7 p.m.",
+     "status": "found"
+    },
+    {
+     "text": "4 p.m.",
+     "status": "found"
+    },
+    {
+     "text": "7 p.m.",
+     "status": "found"
+    },
+    {
+     "text": "£0.47",
+     "status": "not_found"
+    },
+    {
+     "text": "33 pence",
+     "status": "found"
+    }
+   ]
+  },
+  {
+   "name": "rounding: an answer may round, but not round wrongly",
+   "answer": "It was 3.1 kWh, or 3 kWh, not 3.2 kWh.",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "kwh": 3.14
+     }
+    }
+   ],
+   "expect": [
+    {
+     "text": "3.1 kWh",
+     "status": "found"
+    },
+    {
+     "text": "3 kWh",
+     "status": "found"
+    },
+    {
+     "text": "3.2 kWh",
+     "status": "near"
+    }
+   ]
+  },
+  {
+   "name": "hedged numbers get a wider margin",
+   "answer": "about 45%, but exactly 45%",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "share": 0.41
+     }
+    }
+   ],
+   "expect": [
+    {
+     "text": "45%",
+     "status": "near"
+    },
+    {
+     "text": "45%",
+     "status": "not_found"
+    }
+   ]
+  },
+  {
+   "name": "dates match as written",
+   "answer": "On 2015-01-07 it ran; on 2015-01-08 it did not.",
+   "sources": [
+    {
+     "name": "t",
+     "data": {
+      "days": [
+       "2015-01-07"
+      ]
+     }
+    }
+   ],
+   "expect": [
+    {
+     "text": "2015-01-07",
+     "status": "found"
+    },
+    {
+     "text": "2015-01-08",
+     "status": "not_found"
+    }
+   ]
+  },
+  {
+   "name": "text sources",
+   "answer": "Peak is 4–7 p.m. and costs 40p a day.",
+   "sources": [
+    {
+     "name": "note",
+     "text": "The evening peak runs 16:00 to 19:00; it costs £0.40 a day."
+    }
+   ],
+   "expect": [
+    {
+     "text": "4",
+     "status": "found"
+    },
+    {
+     "text": "7 p.m.",
+     "status": "found"
+    },
+    {
+     "text": "40p",
+     "status": "found"
+    }
+   ]
+  }
+ ]
+}

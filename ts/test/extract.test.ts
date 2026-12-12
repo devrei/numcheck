@@ -36,6 +36,7 @@ const cases: [string, Want[]][] = [
   ["a third of runs", [["a third", 33, 0, "percent", "", true]]],
   ["3分の1が夜", [["3分の1", 33, 0, "percent", "", true]]],
   ["twice as much", [["twice", 2, 0, "multiple", "", true]]],
+  ["$100 times the number of passengers", [["$100", 100, 0, "money", "$", false]]], // an amount times something
   ["a change of −5%", [["−5%", -5, 0, "percent", "", false]]],
   ["minus 3 kWh", [["minus 3 kWh", -3, 0, "plain", "kWh", false]]],
   ["balance £-12.50", [["£-12.50", -12.5, 2, "money", "£", false]]], // the currency before the sign

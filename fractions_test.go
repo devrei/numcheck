@@ -39,6 +39,9 @@ func TestFractionsAndMultiples(t *testing.T) {
 		{"German -fach", "3-fach so viel", "3-fach", Multiple, 3},
 		// Counts, not fractions or multiples.
 		{"times a week", "3 times a week", "3", Plain, 3},
+		// An amount times something stays an amount.
+		{"money times", "$100 times the number of passengers", "$100", Money, 100},
+		{"money ×", "£5× the fee", "£5", Money, 5},
 		{"twice a week", "twice a week", "", "", 0},
 		{"the third time", "the third time", "", "", 0},
 		{"behalf", "on behalf of", "", "", 0},

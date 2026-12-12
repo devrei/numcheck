@@ -141,7 +141,11 @@ func extractASCII(text string) []Number {
 		lead, _ := tail(text, start) // where words before the number are looked for
 		switch {
 		case timesUnit(&n, unit, text[end:]): // "2倍", "3 times more", "3割"
-			if n.Kind != Multiple && contains(timesWords, unit) {
+			money := cur != "" && n.Kind != Percent // "$100 times the number of passengers": an amount, not a multiple
+			if money {
+				n.Kind, n.Unit = Money, currencyBefore[cur]
+			}
+			if money || (n.Kind != Multiple && contains(timesWords, unit)) {
 				// "3 times a week" counts; the number is just the 3
 				n.End = start + len(strings.TrimRight(text[start:m[2*gUnit]], " \u00a0"))
 				n.Text = text[start:n.End]

@@ -162,7 +162,12 @@ function extractASCII(text: string): Num[] {
     const unit = sub(text, m, "unit")
     const { lead } = tail(text, start) // where words before the number are looked for
     if (timesUnit(n, unit, text.slice(end))) { // "2倍", "3 times more", "3割"
-      if (n.kind !== "multiple" && contains(timesWords, unit)) {
+      const money = cur !== "" && n.kind !== "percent" // "$100 times the number of passengers": an amount, not a multiple
+      if (money) {
+        n.kind = "money"
+        n.unit = currencyBefore[cur]
+      }
+      if (money || (n.kind !== "multiple" && contains(timesWords, unit))) {
         // "3 times a week" counts; the number is just the 3
         n.end = start + text.slice(start, m.groups.unit![0]).replace(/[ \u00a0]+$/u, "").length
         n.text = text.slice(start, n.end)

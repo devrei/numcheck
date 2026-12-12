@@ -3,7 +3,7 @@
 // Used twice: the small one in the header and the playground's full one, which can also switch its
 // panes to text boxes for editing.
 
-import type { Decimal, Mark } from "numcheck"
+import type { DateOrder, Decimal, Mark } from "numcheck"
 import { check } from "numcheck"
 import { esc, find } from "./dom.ts"
 import { readSource } from "./source-read.ts"
@@ -46,6 +46,7 @@ export class Trace {
   private answer = ""
   private source = ""
   private decimal: Decimal = "auto"
+  private dateOrder: DateOrder = "auto"
   /** The lit number and values; values also carry the number's status class while lit. */
   private lit: Element[] = []
 
@@ -92,6 +93,12 @@ export class Trace {
 
   setDecimal(decimal: Decimal): void {
     this.decimal = decimal
+    this.run()
+    this.select(Math.min(this.selected, this.marks.length - 1))
+  }
+
+  setDateOrder(order: DateOrder): void {
+    this.dateOrder = order
     this.run()
     this.select(Math.min(this.selected, this.marks.length - 1))
   }
@@ -144,7 +151,7 @@ export class Trace {
 
   private run(): void {
     const read = readSource(this.source)
-    this.marks = this.answer.trim() === "" ? [] : check(this.answer, read.sources, { decimal: this.decimal })
+    this.marks = this.answer.trim() === "" ? [] : check(this.answer, read.sources, { decimal: this.decimal, dateOrder: this.dateOrder })
     this.answerBody.innerHTML = this.answer.trim() === ""
       ? `<span class="pane-empty">Paste an answer to check its numbers.</span>`
       : answerHTML(this.answer, this.marks)

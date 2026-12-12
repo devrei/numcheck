@@ -2,7 +2,7 @@
 // picker, the score, the full trace (trace.ts) and the list of every number. All checking is done
 // in the browser by the TypeScript library, imported as "numcheck" (see the import map in index.html).
 
-import type { Decimal, Mark } from "numcheck"
+import type { DateOrder, Decimal, Mark } from "numcheck"
 import { byId, esc } from "./dom.ts"
 import type { Example } from "./examples.ts"
 import { loadExamples, testCases } from "./examples.ts"
@@ -18,6 +18,7 @@ const notesEl = byId("notes")
 const notesCount = byId("notes-count")
 const examplesEl = byId("examples")
 const decimalEl = byId<HTMLSelectElement>("decimal")
+const datesEl = byId<HTMLSelectElement>("dates")
 const editEl = byId<HTMLButtonElement>("edit")
 
 startHero(byId("hero-trace"))
@@ -41,6 +42,7 @@ notesEl.addEventListener("click", (e) => {
 })
 
 decimalEl.addEventListener("change", () => trace.setDecimal(decimalEl.value as Decimal))
+datesEl.addEventListener("change", () => trace.setDateOrder(datesEl.value as DateOrder))
 
 function setEditing(on: boolean): void {
   trace.edit(on)

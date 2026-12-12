@@ -31,6 +31,7 @@ const specs: Spec[] = [
   { title: "Filipino", about: "Pesos and percentages", load: () => testCase("language: Filipino") },
   { title: "Numerals and parts", about: "Chinese numerals · fractions", load: () => testCase("words: Chinese numerals and parts") },
   { title: "Negative changes", about: "Signs and “fell by”", load: () => testCase("signs: negative changes") },
+  { title: "Order codes", about: "Identifiers · not quantities", load: () => testCase("identifiers: order codes are compared as codes") },
 ]
 
 let cases: Promise<TestCase[]> | undefined

@@ -26,6 +26,7 @@
   --derived: #1d4ed8;    --derived-bg: #dbeafe;
   --near: #b45309;       --near-bg: #fef3c7;
   --not_found: #b91c1c;  --not_found-bg: #fee2e2;
+  --miscalculated: #a21caf;  --miscalculated-bg: #fae8ff;
 
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -67,6 +68,7 @@
     --derived: #87afff;    --derived-bg: #1b2c4d;
     --near: #ffb020;       --near-bg: #3f2e0c;
     --not_found: #ff7b7b;  --not_found-bg: #4a1d1d;
+    --miscalculated: #f0abfc;  --miscalculated-bg: #4a1942;
 
     --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 18px 40px -16px rgb(0 0 0 / 0.7);
     --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -12px rgb(0 0 0 / 0.6);
@@ -79,3 +81,4 @@
 .derived { --c: var(--derived); --c-bg: var(--derived-bg); }
 .near { --c: var(--near); --c-bg: var(--near-bg); }
 .not_found { --c: var(--not_found); --c-bg: var(--not_found-bg); }
+.miscalculated { --c: var(--miscalculated); --c-bg: var(--miscalculated-bg); }

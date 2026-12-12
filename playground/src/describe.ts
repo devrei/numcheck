@@ -2,7 +2,7 @@
 // looked, and how it rewrote the value to compare. Used by the detail card and the list.
 
 import type { Mark } from "numcheck"
-import { rewritten, shown } from "numcheck"
+import { gives, rewritten, shown } from "numcheck"
 
 export interface Description {
   /** "The tool result says 41%; the answer's 42% is close but not a rounding of it." */
@@ -15,6 +15,12 @@ export interface Description {
 
 export function describe(m: Mark): Description {
   const text = m.text.trim()
+  if (m.equation && m.status === "miscalculated") {
+    return { sentence: `The answer works out ${m.equation.working} as ${text}, but it comes to ${gives(m)}.`, paths: [], notes: [] }
+  }
+  if (m.equation && m.status === "derived") {
+    return { sentence: `Worked out in the answer: ${m.equation.working} = ${text}.`, paths: [], notes: [] }
+  }
   if (!m.match) {
     const sentence = m.role === "identifier"
       ? "No code in the tool result matches it."
@@ -31,6 +37,7 @@ export function describe(m: Mark): Description {
   if (how) notes.push(how)
   if (m.ambiguous && m.other) notes.push(`read as ${m.value}; could also be ${m.other.value}`)
   if (m.words) notes.push(`“${text}” read as ${shown({ ...m, match: { ...m.match, as: m.value } })}`)
+  if (m.equation?.holds) notes.push(`the answer works it out: ${m.equation.working} = ${text}`)
 
   return { sentence: sentence(m, text, value), paths, notes }
 }
@@ -66,5 +73,7 @@ function sentence(m: Mark, text: string, value: string): string {
       return `Close to ${value}, but ${text} isn't a rounding of it.`
     case "not_found":
       return `Not in the tool result. The closest value is ${value}.`
+    case "miscalculated":
+      return `The answer's sum is wrong.` // described above, with its equation
   }
 }

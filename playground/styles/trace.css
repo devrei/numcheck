@@ -63,6 +63,7 @@
 .num.derived { border-bottom-style: double; border-bottom-width: 4px; }
 .num.near { border-bottom-style: dashed; }
 .num.not_found { border-bottom-width: 3px; }
+.num.miscalculated { border-bottom-width: 3px; border-bottom-style: dashed; }
 .num.on { box-shadow: 0 0 0 2px var(--c); }
 .num:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .trace.compact .num sup { display: none; }

@@ -119,7 +119,7 @@ export class Trace {
     this.selected = this.marks[i] ? i : -1
     for (const el of this.lit) {
       el.classList.remove("on")
-      if (el.classList.contains("j-v")) el.classList.remove("found", "weak", "derived", "near", "not_found")
+      if (el.classList.contains("j-v")) el.classList.remove("found", "weak", "derived", "near", "not_found", "miscalculated")
     }
     this.lit = []
 
@@ -127,6 +127,10 @@ export class Trace {
     if (m) {
       const num = this.answerBody.querySelector(`[data-i="${this.selected}"]`)
       if (num) { num.classList.add("on"); this.lit.push(num) }
+      for (const k of m.equation?.operands ?? []) { // the numbers of a sum the answer writes out
+        const op = this.answerBody.querySelector(`[data-i="${k}"]`)
+        if (op) { op.classList.add("on"); this.lit.push(op) }
+      }
       const values = this.valuesFor(m)
       for (const v of values) { v.classList.add("on", m.status); this.lit.push(v) }
       if (scroll && values[0]) this.scrollSource(values[0])
@@ -226,9 +230,9 @@ export class Trace {
   }
 }
 
-/** The number most worth a look: the first not found, else the first near, else the first. */
+/** The number most worth a look: the first miscalculated, else not found, else near, else the first. */
 export function firstToLookAt(marks: Mark[]): number {
-  for (const s of ["not_found", "near"] as const) {
+  for (const s of ["miscalculated", "not_found", "near"] as const) {
     const i = marks.findIndex((m) => m.status === s)
     if (i >= 0) return i
   }

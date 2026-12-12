@@ -10,7 +10,31 @@ Each number in the answer is marked:
 
 There is no AI judge: the same answer and tool results always give the same marks, and each mark says which value it came from.
 
-Status: early work, not yet usable.
+Status: early work.
+
+## Command line
+
+```
+go install github.com/devrei/numcheck/cmd/numcheck@latest
+numcheck examples/dishwasher/answer-1.txt examples/dishwasher/appliance_timing.json
+```
+
+The answer is printed with each number coloured: green when found, amber when near, red when not found. Each number that isn't found gets a note naming the closest value and where it is in the tool result. `-all` notes every number, `-json` prints the marks for scripts, and the exit status is 1 when any number is not found, so the command can fail a CI step.
+
+A source ending in `.json` is read as JSON; anything else as text. Units are read from JSON key names (`price_p` is pence, `cost_gbp` pounds, `wh_by_hour` watt-hours, `share_of_uses` a fraction that may be written as a percentage), so a number is only compared with values of the same kind.
+
+The example is real: a tool result from [appliance-usage](https://github.com/devrei/appliance-usage) and two answers a local model gave to it. The first says 42% where the tool said 0.41; the second works out £0.47 itself (1.43 kWh × 33p), which no tool value gives.
+
+## Library
+
+```go
+marks := numcheck.Check(answer, []numcheck.Source{{Name: "appliance_timing", Data: toolResult}})
+for _, m := range marks {
+	fmt.Println(m.Explain()) // 42 % near 41% (appliance_timing: uses_starting.before 16:00, 0.41 as a percentage)
+}
+```
+
+`testdata/cases.json` holds the cases every implementation must pass.
 
 ## Licence
 

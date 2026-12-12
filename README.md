@@ -12,6 +12,8 @@ Each number in the answer is marked:
 - **near**: it is close to a value but doesn't match it
 - **not found**: nothing in the tool results is close; the nearest value is reported
 
+A found, weak or derived number also gets a **confidence**: high, medium or low, with the doubts behind it. `£42.50` found in a `total_gbp` field is high; `12` found among untyped numbers is medium ("few digits shown"); a weak number is low. Doubts include a unit left off, a conversion from a value with no unit, more than one value giving the number, a dropped sign, a date with no year and a number read two ways. The worst doubt decides.
+
 ![numcheck run on two real answers: in the first, 42% is marked near because the tool said 0.41; in the second, £0.47 is marked derived: the model worked it out as 1.43 kWh × 33p](docs/numcheck.gif)
 
 ### Not every number is a quantity

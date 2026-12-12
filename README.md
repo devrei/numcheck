@@ -7,11 +7,14 @@ Checks every number in an AI answer against the tool results the model was given
 Each number in the answer is marked:
 
 - **found**: it matches a value in the tool results, allowing for the rounding the answer shows
+- **weak**: found, but proves little: a bare single digit, or a bare number several values give ("It ran 3 times": most tool results hold a 3 somewhere)
 - **derived**: no value gives it, but two do: 1.43 kWh × 33p = £0.47
 - **near**: it is close to a value but doesn't match it
 - **not found**: nothing in the tool results is close; the nearest value is reported
 
 ![numcheck run on two real answers: in the first, 42% is marked near because the tool said 0.41; in the second, £0.47 is marked derived: the model worked it out as 1.43 kWh × 33p](docs/screenshot.png)
+
+How each mark is decided, step by step, is in [doc.go](doc.go); each step has its own file.
 
 There is no AI judge: the same answer and tool results always give the same marks, and each mark says which value it came from.
 
@@ -24,7 +27,7 @@ go install github.com/devrei/numcheck/cmd/numcheck@latest
 numcheck examples/dishwasher/answer-1.txt examples/dishwasher/appliance_timing.json
 ```
 
-The answer is printed with each number coloured: green when found, blue when derived, amber when near, red when not found. Each number that isn't found gets a note: the closest value and where it is in the tool result, or for a derived number the working. `-all` notes every number, `-json` prints the marks for scripts, and the exit status is 1 when any number is not found, so the command can fail a CI step.
+The answer is printed with each number coloured: green when found, grey when weak, blue when derived, amber when near, red when not found. Each number that isn't found gets a note: the closest value and where it is in the tool result, or for a derived number the working. `-all` notes every number, `-json` prints the marks for scripts, and the exit status is 1 when any number is not found, so the command can fail a CI step.
 
 A derived number must come from two values whose units are known and fit together (kWh × price, a share of an amount, a sum or difference of like values, a ratio of like values), and must round exactly to the answer's number; otherwise two of a few hundred values would match almost anything by chance. When several pairs fit, the one using values the answer quotes elsewhere wins.
 

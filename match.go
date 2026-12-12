@@ -150,12 +150,11 @@ func oneTypo(a, b string) bool {
 	return first+1 < len(a) && a[first] == b[first+1] && a[first+1] == b[first] && a[first+2:] == b[first+2:]
 }
 
-// markDate: a date is found only where a source has the same date, written the same way (in any
-// script's digits: ٢٠١٥-٠١-٠٧ is 2015-01-07).
+// markDate: a date is found only where a source has the same date: the same ISO 8601 form, however
+// each is written (٢٠١٥-٠١-٠٧ is 2015-01-07).
 func markDate(n Number, values []Value) Mark {
-	want := normalize(n.Text).text
 	for _, v := range values {
-		if v.Kind == Date && normalize(v.Text).text == want {
+		if v.Kind == Date && v.ISO == n.ISO {
 			return Mark{Number: n, Status: Found, Match: &Match{Value: v}}
 		}
 	}

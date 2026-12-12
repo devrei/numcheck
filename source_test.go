@@ -12,7 +12,7 @@ func TestValues(t *testing.T) {
 	}
 	got := Source{Name: "timing", Data: data}.Values()
 	want := []Value{
-		{Source: "timing", Path: "days[0]", Kind: Date, Text: "2015-01-07"},
+		{Source: "timing", Path: "days[0]", Kind: Date, Role: Position, ISO: "2015-01-07", Text: "2015-01-07"},
 		{Source: "timing", Path: "days[1][0]", Value: 1.5, Kind: Plain},
 		{Source: "timing", Path: "days[1][1]", Value: 2, Kind: Plain},
 		{Source: "timing", Path: "price", Value: 33, Kind: Money, Unit: "p", Text: "33p"},

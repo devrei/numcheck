@@ -22,7 +22,8 @@ type Value struct {
 	Path   string  `json:"path"` // where it sits in the JSON: "shares.before", "days[3]"; empty for text
 	Value  float64 `json:"value"`
 	Kind   Kind    `json:"kind"`           // from the key name for JSON numbers (see hint); as written for numbers in text
-	Role   Role    `json:"role,omitempty"` // identifier under an id key or for a code; either for a bare number in a JSON string
+	Role   Role    `json:"role,omitempty"` // identifier under an id key or for a code; either for a bare number in a JSON string; position for a date or time
+	ISO    string  `json:"iso,omitempty"`  // a position's ISO 8601 form: "2015-01-07", "16:00"
 	Unit   string  `json:"unit,omitempty"` // "p", "£", "kWh", ...; empty when nothing says
 	Text   string  `json:"text,omitempty"` // as written, for numbers in text and for dates
 }
@@ -194,7 +195,7 @@ func (s Source) fromText(out []Value, path, text string) []Value {
 		if path != "" && role == Quantity && isBareWhole(n) {
 			role = Either // "Room 101": a JSON string's bare number may name or count
 		}
-		out = append(out, Value{Source: s.Name, Path: path, Value: n.Value, Kind: n.Kind, Role: role, Unit: n.Unit, Text: strings.TrimSpace(n.Text)})
+		out = append(out, Value{Source: s.Name, Path: path, Value: n.Value, Kind: n.Kind, Role: role, ISO: n.ISO, Unit: n.Unit, Text: strings.TrimSpace(n.Text)})
 	}
 	return out
 }

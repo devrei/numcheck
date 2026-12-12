@@ -19,7 +19,7 @@ const (
 	Percent  Kind = "percent"
 	Money    Kind = "money"
 	Time     Kind = "time"     // an hour of the day: "16:00", "4 p.m."; Value is the hour, 0-24
-	Date     Kind = "date"     // "2015-01-07"; compared as text, Value is 0
+	Date     Kind = "date"     // "2015-01-07"; compared by its ISO form, Value is 0
 	Share    Kind = "share"    // a fraction, 0-1, that an answer may write as a percentage; only in sources
 	Multiple Kind = "multiple" // a multiple: "twice as much", "3 times more", "2倍" (fractions.go)
 )
@@ -32,7 +32,8 @@ type Number struct {
 	Value    float64 `json:"value"`
 	Decimals int     `json:"decimals"` // digits shown after the decimal mark: 1.43 has 2
 	Kind     Kind    `json:"kind"`
-	Role     Role    `json:"role,omitempty"`   // identifier for a code like "A-1043" (identifiers.go); empty for a quantity
+	Role     Role    `json:"role,omitempty"`   // identifier for a code like "A-1043" (identifiers.go), position for a date or time (positions.go); empty for a quantity
+	ISO      string  `json:"iso,omitempty"`    // a position's ISO 8601 form: "2015-01-07", "16:00", "14:30:15"
 	Unit     string  `json:"unit,omitempty"`   // "£", "€", "p", "kWh", ...
 	Approx   bool    `json:"approx,omitempty"` // "about", "roughly", "~" just before it; always for fractions in words
 	Signed   bool    `json:"signed,omitempty"` // written with a sign: "-5%", "+5%", "minus 3" (sign.go); Value carries it
@@ -70,8 +71,7 @@ const (
 )
 
 var (
-	dateRe = regexp.MustCompile(`\d{4}-\d{2}-\d{2}`)
-	numRe  = regexp.MustCompile(numPattern(true, true))
+	numRe = regexp.MustCompile(numPattern(true, true))
 	// readings tries numbers at a position in this order: with a scale word and a unit, without
 	// the scale word, without either. The first whose end stands on its own is kept: in "299 Kč"
 	// the scale word "k" would run into "č", so the number is read again, as 299 in Kč.
@@ -122,27 +122,12 @@ func Extract(text string) []Number {
 
 // extractASCII finds the numbers in a text whose digits are already 0-9.
 func extractASCII(text string) []Number {
-	var out []Number
-	dates := dateRe.FindAllStringIndex(text, -1)
-	inDate := func(i int) bool {
-		for _, d := range dates {
-			if i >= d[0] && i < d[1] {
-				return true
-			}
-		}
-		return false
-	}
-	for _, d := range dates {
-		if !boundary(text, d[0], d[1]) {
-			continue
-		}
-		out = append(out, Number{Text: text[d[0]:d[1]], Start: d[0], End: d[1], Kind: Date})
-	}
+	out, taken := isoPositions(text) // "2015-01-07", "2015-01-07T16:00:00Z", "14:30:15" (positions.go)
 
 	gCur, gPct, gNum, gMin, gScale, gUnit := group("cur"), group("pct"), group("num"), group("min"), group("scale"), group("unit")
 	for _, found := range numRe.FindAllStringIndex(text, -1) {
 		m := readingAt(text, found[0], gNum, gMin, gScale, gUnit)
-		if m == nil || inDate(m[0]) {
+		if m == nil || inside(taken, m[0]) {
 			continue
 		}
 		start, end := m[0], m[1]
@@ -207,6 +192,7 @@ func extractASCII(text string) []Number {
 	out = joinSpaceGroup(text, out)
 	shareRanges(text, out)
 	out = withSigns(text, mergeUnitParts(text, out)) // "-5%", "minus 3" (sign.go)
+	withPositions(out)                               // dates and times: Role Position, ISO form
 	return identifiers(text, out)                    // "A-1043", "#1043" (identifiers.go)
 }
 

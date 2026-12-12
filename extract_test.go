@@ -27,6 +27,8 @@ func TestExtract(t *testing.T) {
 		{"A4 paper, v1.2.3, COVID19", nil},
 		{"It ran 3 times.", []want{{"3", 3, 0, Plain, "", false}}},
 		{"12 a.m. and 12 p.m.", []want{{"12 a.m.", 0, 0, Time, "", false}, {"12 p.m.", 12, 0, Time, "", false}}},
+		{"Departure 06:00 PM, back by 9 A.M.", []want{{"06:00 PM", 18, 0, Time, "", false}, {"9 A.M.", 9, 0, Time, "", false}}},
+		{"from 4-7 PM", []want{{"4", 16, 0, Time, "", false}, {"7 PM", 19, 0, Time, "", false}}},
 		{"4 people", []want{{"4", 4, 0, Plain, "", false}}},
 		{"Итого 1 234,5 кВт·ч", []want{{"1 234,5 кВт·ч", 1234.5, 1, Plain, "kWh", false}}},
 		{"population 1 234 567", []want{{"1 234 567", 1234567, 0, Plain, "", false}}},

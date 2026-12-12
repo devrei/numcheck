@@ -93,7 +93,7 @@ const never = `[^\x00-\x{10FFFF}]`
 // numPattern is the regular expression for one number, with or without the scale and unit groups.
 func numPattern(withScale, withUnit bool) string {
 	scale, unit := scalePattern, `%|`+alternation(percentWords)+`|`+alternation(clockWords)+
-		`|a\.m\.|p\.m\.|am\b|pm\b|kWh\b|Wh\b|kW\b|W\b|pence\b|p\b|`+currencyAfterPattern+
+		`|a\.m\.|p\.m\.|A\.M\.|P\.M\.|am\b|pm\b|AM\b|PM\b|kWh\b|Wh\b|kW\b|W\b|pence\b|p\b|`+currencyAfterPattern+
 		`|倍|배|×|x\b|-?fach\b|割|成|-?`+alternation(timesWords) // multiples and tenths (fractions.go)
 	if !withScale {
 		scale = never
@@ -293,13 +293,18 @@ func shareRanges(text string, ns []Number) {
 	}
 }
 
+// isClock says whether unit marks a time of day: "a.m.", "pm", "PM" (lower or upper case).
 func isClock(unit string) bool {
-	return unit == "a.m." || unit == "p.m." || unit == "am" || unit == "pm"
+	switch strings.ToLower(unit) {
+	case "a.m.", "p.m.", "am", "pm":
+		return true
+	}
+	return false
 }
 
 func clockUnit(s string) string {
 	for _, u := range []string{"a.m.", "p.m.", "am", "pm"} {
-		if strings.HasSuffix(s, u) {
+		if strings.HasSuffix(strings.ToLower(s), u) {
 			return u
 		}
 	}
@@ -308,7 +313,7 @@ func clockUnit(s string) string {
 
 // clockHour turns 4 p.m. into 16 and 12 a.m. into 0.
 func clockHour(h float64, unit string) float64 {
-	pm := strings.HasPrefix(unit, "p")
+	pm := strings.HasPrefix(strings.ToLower(unit), "p")
 	switch {
 	case pm && h < 12:
 		return h + 12

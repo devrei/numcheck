@@ -99,7 +99,7 @@ function numPattern(withScale: boolean, withUnit: boolean): string {
   const scale = withScale ? scalePattern : never
   const unit = !withUnit ? never :
     "%|" + alternation(percentWords) + "|" + alternation(clockWords) +
-    "|a\\.m\\.|p\\.m\\.|am\\b|pm\\b|kWh\\b|Wh\\b|kW\\b|W\\b|pence\\b|p\\b|" + currencyAfterPattern +
+    "|a\\.m\\.|p\\.m\\.|A\\.M\\.|P\\.M\\.|am\\b|pm\\b|AM\\b|PM\\b|kWh\\b|Wh\\b|kW\\b|W\\b|pence\\b|p\\b|" + currencyAfterPattern +
     "|倍|배|×|x\\b|-?fach\\b|割|成|-?" + alternation(timesWords) // multiples and tenths (fractions.ts)
   return "(?:(?<cur>" + currencyBeforePattern + sp + ")|(?<pct>%))?" + // currency or percent before
     "(?<num>" + digits + ")" +
@@ -305,13 +305,14 @@ function shareRanges(text: string, ns: Num[]): void {
   }
 }
 
-const isClock = (unit: string): boolean => unit === "a.m." || unit === "p.m." || unit === "am" || unit === "pm"
+/** Whether unit marks a time of day: "a.m.", "pm", "PM" (lower or upper case). */
+const isClock = (unit: string): boolean => ["a.m.", "p.m.", "am", "pm"].includes(unit.toLowerCase())
 
-const clockUnit = (s: string): string => ["a.m.", "p.m.", "am", "pm"].find((u) => s.endsWith(u)) ?? ""
+const clockUnit = (s: string): string => ["a.m.", "p.m.", "am", "pm"].find((u) => s.toLowerCase().endsWith(u)) ?? ""
 
 /** 4 p.m. is 16, and 12 a.m. is 0. */
 function clockHour(h: number, unit: string): number {
-  const pm = unit.startsWith("p")
+  const pm = unit.toLowerCase().startsWith("p")
   if (pm && h < 12) return h + 12
   if (!pm && h === 12) return 0
   return h

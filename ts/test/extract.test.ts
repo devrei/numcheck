@@ -21,6 +21,8 @@ const cases: [string, Want[]][] = [
   ["A4 paper, v1.2.3, COVID19", []],
   ["It ran 3 times.", [["3", 3, 0, "plain", "", false]]],
   ["12 a.m. and 12 p.m.", [["12 a.m.", 0, 0, "time", "", false], ["12 p.m.", 12, 0, "time", "", false]]],
+  ["Departure 06:00 PM, back by 9 A.M.", [["06:00 PM", 18, 0, "time", "", false], ["9 A.M.", 9, 0, "time", "", false]]],
+  ["from 4-7 PM", [["4", 16, 0, "time", "", false], ["7 PM", 19, 0, "time", "", false]]],
   ["4 people", [["4", 4, 0, "plain", "", false]]],
   ["Итого 1 234,5 кВт·ч", [["1 234,5 кВт·ч", 1234.5, 1, "plain", "kWh", false]]],
   ["population 1 234 567", [["1 234 567", 1234567, 0, "plain", "", false]]],

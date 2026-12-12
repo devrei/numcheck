@@ -101,6 +101,33 @@ for (const m of check(answer, [{ name: "appliance_timing", data: toolResult }]))
 
 It isn't on npm yet; see [ts/README.md](ts/README.md) to build it.
 
+## Tested on τ-bench
+
+[τ-bench](https://github.com/sierra-research/tau-bench) (MIT licence) records GPT-4o and Claude 3.5 Sonnet serving airline and retail customers through tools. numcheck checked every reply in those recorded conversations, 18,356 of them, against what the model had seen by then: its policy, the tool results and the customer's messages. It takes about 12 ms a reply.
+
+| Conversations | Replies | Flagged by v0.5.0 | Flagged now | Miscalculated |
+|---|--:|--:|--:|--:|
+| GPT-4o, airline | 1,380 | 266 | 104 | 0 |
+| GPT-4o, retail | 3,557 | 1,269 | 163 | 0 |
+| Claude 3.5 Sonnet, airline | 3,639 | 2,005 | 699 | 1 |
+| Claude 3.5 Sonnet, retail | 9,780 | 8,440 | 453 | 1 |
+| **All** | **18,356** | **11,980** | **1,419** | **2** |
+
+Flagged means near or not found. Most of what v0.5.0 flagged were gaps in numcheck that this data showed up, and are now read: numbered lists, prices under keys like `price` and `amount`, record names like `gift_card_7359776`, totals worked out in the answer, counts of passengers. A flag is a number to look at, not proof of a mistake: what is left still includes numcheck's gaps, such as dates the customer gave in other words.
+
+Mistakes it catches in these replies:
+
+- "Total for 2 passengers: $171 × 2 = $402" (Claude 3.5 Sonnet): miscalculated, it is $342
+- "an additional $69.02 ($47.01 for luggage + $21.91 for skateboard)" (Claude 3.5 Sonnet): miscalculated, the two add up to $68.92
+- "Order #5565470" for order #W5565470 (GPT-4o): not found, a letter of the code dropped
+
+To run it yourself:
+
+```sh
+git clone --depth 1 https://github.com/sierra-research/tau-bench
+go run ./bench/taubench tau-bench/historical_trajectories/*.json
+```
+
 ## Limitations
 
 numcheck checks that numbers trace to the tool results. It does not check that they are true, or that they are used for the right thing.

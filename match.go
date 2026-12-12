@@ -1,6 +1,9 @@
 package numcheck
 
-import "math"
+import (
+	"math"
+	"strconv"
+)
 
 // Step 4b: compare an answer's number with every source value, and keep the best match.
 //
@@ -41,7 +44,7 @@ func mark(n Number, values []Value) Mark {
 		return markDate(n, values)
 	}
 	if n.Role == Identifier {
-		return Mark{Number: n, Status: NotFound} // never as a quantity
+		return markIdentifier(n, values)
 	}
 	best := Mark{Number: n, Status: NotFound}
 	var bestC signed
@@ -55,7 +58,96 @@ func mark(n Number, values []Value) Mark {
 			}
 		}
 	}
+	if best.Status != Found && mayName(n) {
+		// "Order 1043": a bare whole number may be an identifier the source names.
+		if v, st := nameMatch(idKey(n.Text), values, false); st == Found {
+			return Mark{Number: n, Status: Found, Match: identifierMatch(v)}
+		}
+	}
 	return best
+}
+
+// markIdentifier: an identifier is found only where a source names the same code (see idKey), and
+// is near where a code differs by one character or two swapped ones: "A-1045" for "A-1043".
+func markIdentifier(n Number, values []Value) Mark {
+	v, st := nameMatch(idKey(n.Text), values, true)
+	if st == NotFound {
+		return Mark{Number: n, Status: NotFound}
+	}
+	return Mark{Number: n, Status: st, Match: identifierMatch(v)}
+}
+
+// mayName reports whether a bare number in the answer may also be an identifier: a whole number
+// with at least MinIDDigits digits and nothing written around it ("Order 1043", not "3" or "1.5").
+func mayName(n Number) bool {
+	return isBareWhole(n) && digitCount(normalize(n.Text).text) >= MinIDDigits
+}
+
+// nameMatch finds the source value that names the code want, preferring an identifier, then an
+// either value ("Room 101"), then, for a code that is all digits ("#1043"), a whole number nothing
+// describes. With near, a value one typo away is Near when none names it exactly.
+func nameMatch(want string, values []Value, near bool) (Value, Status) {
+	var best, close Value
+	bestRank, haveClose := -1, false
+	for _, v := range values {
+		rank := -1
+		switch {
+		case v.Role == Identifier:
+			rank = 2
+		case v.Role == Either:
+			rank = 1
+		case !v.hasKnownUnit() && v.Value >= 0 && v.Value == math.Trunc(v.Value):
+			rank = 0
+		}
+		if rank < 0 {
+			continue
+		}
+		key := idKey(valueCode(v))
+		if key == want && rank > bestRank {
+			best, bestRank = v, rank
+		}
+		if near && rank > 0 && !haveClose && oneTypo(key, want) {
+			close, haveClose = v, true
+		}
+	}
+	switch {
+	case bestRank >= 0:
+		return best, Found
+	case haveClose:
+		return close, Near
+	}
+	return Value{}, NotFound
+}
+
+// valueCode is a value written as a code: its text, or for a JSON number its digits.
+func valueCode(v Value) string {
+	if v.Text != "" {
+		return v.Text
+	}
+	return strconv.FormatFloat(v.Value, 'f', -1, 64)
+}
+
+func identifierMatch(v Value) *Match {
+	return &Match{Value: v, As: v.Value, How: AsIdentifier}
+}
+
+// oneTypo reports whether two codes of the same length, at least MinIDDigits long, differ in one
+// character or in two neighbouring characters swapped.
+func oneTypo(a, b string) bool {
+	if len(a) != len(b) || len(a) < MinIDDigits || a == b {
+		return false
+	}
+	first := -1
+	for i := 0; i < len(a); i++ {
+		if a[i] != b[i] {
+			first = i
+			break
+		}
+	}
+	if a[first+1:] == b[first+1:] {
+		return true // one character differs
+	}
+	return first+1 < len(a) && a[first] == b[first+1] && a[first+1] == b[first] && a[first+2:] == b[first+2:]
 }
 
 // markDate: a date is found only where a source has the same date, written the same way (in any

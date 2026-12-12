@@ -190,12 +190,17 @@ func (s Source) code(out []Value, path, text string) []Value {
 }
 
 func (s Source) fromText(out []Value, path, text string) []Value {
-	for _, n := range settle(Extract(text), DecimalAuto) { // still unsettled: read the English way
+	for _, n := range settleDates(settle(Extract(text), DecimalAuto), DatesAuto) { // still unsettled: read the English way
 		role := n.Role
 		if path != "" && role == Quantity && isBareWhole(n) {
 			role = Either // "Room 101": a JSON string's bare number may name or count
 		}
-		out = append(out, Value{Source: s.Name, Path: path, Value: n.Value, Kind: n.Kind, Role: role, ISO: n.ISO, Unit: n.Unit, Text: strings.TrimSpace(n.Text)})
+		v := Value{Source: s.Name, Path: path, Value: n.Value, Kind: n.Kind, Role: role, ISO: n.ISO, Unit: n.Unit, Text: strings.TrimSpace(n.Text)}
+		out = append(out, v)
+		if n.Kind == Date && n.Other != nil {
+			v.ISO = n.Other.ISO // 07/01/2015 with nothing to settle it: either day may be meant
+			out = append(out, v)
+		}
 	}
 	return out
 }

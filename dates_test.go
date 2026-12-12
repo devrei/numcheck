@@ -84,26 +84,76 @@ func TestDatesMatchAcrossForms(t *testing.T) {
 	}
 }
 
-func TestEraDates(t *testing.T) {
+func TestNumericDates(t *testing.T) {
 	cases := []struct {
 		in   string
-		want string // each date as text=ISO
+		want string // each date as text=ISO, with /other for a second reading
 	}{
 		// eras
 		{"令和7年1月7日", "令和7年1月7日=2025-01-07"},
 		{"平成27年1月7日", "平成27年1月7日=2015-01-07"},
 		{"令和元年5月1日", "令和元年5月1日=2019-05-01"},
 		{"民國104年1月7日", "民國104年1月7日=2015-01-07"},
+
+		// year first, or settled by the separator or a part over 12
+		{"2015/01/07", "2015/01/07=2015-01-07"},
+		{"2015. 1. 7.", "2015. 1. 7.=2015-01-07"}, // Korean
+		{"2015-1-7", "2015-1-7=2015-01-07"},
+		{"07.01.2015", "07.01.2015=2015-01-07"},
+		{"25/03/2015", "25/03/2015=2015-03-25"},
+		{"03/25/2015", "03/25/2015=2015-03-25"},
+		{"07/07/2015", "07/07/2015=2015-07-07"},
+
+		// two readings
+		{"07/01/2015", "07/01/2015=2015-01-07/2015-07-01"},
+		{"7-1-2015", "7-1-2015=2015-01-07/2015-07-01"},
+
+		// settled by another date in the same text
+		{"from 25/03/2015 to 07/04/2015", "25/03/2015=2015-03-25 07/04/2015=2015-04-07"},
+		{"from 03/25/2015 to 07/04/2015", "03/25/2015=2015-03-25 07/04/2015=2015-07-04"},
+
+		// not dates
+		{"07/01-2015", ""}, // separators differ
+		{"31/31/2015", ""},
+		{"1.234.567", ""},
 	}
 	for _, c := range cases {
 		var got []string
-		for _, n := range Extract(c.in) {
+		for _, n := range settleDates(Extract(c.in), DatesAuto) {
 			if n.Kind == Date {
-				got = append(got, n.Text+"="+n.ISO)
+				s := n.Text + "=" + n.ISO
+				if n.Other != nil {
+					s += "/" + n.Other.ISO
+				}
+				got = append(got, s)
 			}
 		}
 		if g := strings.Join(got, " "); g != c.want {
 			t.Errorf("%q: got %q, want %q", c.in, g, c.want)
+		}
+	}
+}
+
+func TestDateOrder(t *testing.T) {
+	us := []Source{{Name: "s", Data: map[string]any{"due": "2015-07-01"}}}
+	for _, c := range []struct {
+		order DateOrder
+		want  Status
+	}{{DatesAuto, Found}, {MonthFirst, Found}, {DayFirst, NotFound}} {
+		ms := CheckWith("Due 07/01/2015.", us, Options{DateOrder: c.order})
+		if len(ms) != 1 || ms[0].Status != c.want {
+			t.Errorf("order %d: got %+v, want %s", c.order, ms, c.want)
+		}
+		if c.order == DatesAuto && (!ms[0].Ambiguous || ms[0].Explain() != "07/01/2015 found (read as 2015-07-01; s: due)") {
+			t.Errorf("auto: %s (ambiguous %v)", ms[0].Explain(), ms[0].Ambiguous)
+		}
+	}
+
+	// A source's own date that could be read both ways matches either.
+	src := []Source{{Name: "s", Data: map[string]any{"due": "07/01/2015"}}}
+	for _, answer := range []string{"Due 7 January 2015.", "Due 1 July 2015."} {
+		if ms := Check(answer, src); len(ms) != 1 || ms[0].Status != Found {
+			t.Errorf("%q: got %+v", answer, ms)
 		}
 	}
 }

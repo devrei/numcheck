@@ -13,6 +13,13 @@ package numcheck
 //   - A Thai date gives its year in the Buddhist era, 543 years ahead: 7 มกราคม 2558 is 2015-01-07.
 //   - 2015年1月7日, 1月7日 (Chinese and Japanese) and 2015년 1월 7일, 1월 7일 (Korean), with Japanese
 //     era years (令和7年 is 2025, 平成27年 2015, 元年 the first year) and Taiwan's (民國104年 is 2015).
+//   - Dates in numbers, with a four-digit year: year first is year, month, day (2015/01/07, Korean
+//     "2015. 1. 7."); dots after the day are day first (07.01.2015, as German, Russian and others
+//     write it); with / or -, a part over 12 says which comes first (25/03/2015, 03/25/2015).
+//     Otherwise (07/01/2015) the date is 7 January in most of the world and 1 July in the US, so it
+//     has both readings, as "1,234" has (decimal.go). settleDates reads them all one way when
+//     Options.DateOrder says which, or when the answer's other dates agree; failing that, step 4
+//     keeps the reading a source gives.
 //
 // A date without a year gets ISO 8601's form for one, "--01-07" (as vCard, RFC 6350, writes it),
 // and matches that day in any year.
@@ -52,6 +59,11 @@ var (
 	cjkDateRe = regexp.MustCompile(`(?:(?:(?P<year>\d{4})|(?P<era>令和|平成|昭和|大正|明治|民國|民国) ?(?P<eraYear>\d{1,3}|元)) ?年 ?)?` +
 		`(?P<month>\d{1,2}) ?月 ?(?P<day>\d{1,2}) ?[日号號]`)
 	koDateRe = regexp.MustCompile(`(?:(?P<year>\d{4}) ?년 ?)?(?P<month>\d{1,2}) ?월 ?(?P<day>\d{1,2}) ?일`)
+
+	// numericDateRe: a day and month in either order, then a four-digit year; the separators must
+	// match (checked in numericDate). ymdDateRe: a year first.
+	numericDateRe = regexp.MustCompile(`(?P<a>\d{1,2})(?P<sep1>[/.\-])(?P<b>\d{1,2})(?P<sep2>[/.\-])(?P<year>\d{4})`)
+	ymdDateRe     = regexp.MustCompile(`(?P<year>\d{4})(?P<sep1>[/.\-]) ?(?P<month>\d{1,2})(?P<sep2>[/.\-]) ?(?P<day>\d{1,2})\.?`)
 )
 
 // wordDates reads the dates in text written with month names or date marks, skipping any that
@@ -87,6 +99,17 @@ func wordDates(text string, taken [][2]int) (ns []Number, spans [][2]int) {
 				}
 			}
 			if n, ok := dateAt(text, m[0], m[1], y, atoi(text, m, re.SubexpIndex("month")), atoi(text, m, re.SubexpIndex("day"))); ok {
+				ns = append(ns, n)
+				spans = append(spans, [2]int{m[0], m[1]})
+			}
+		}
+	}
+	for _, re := range []*regexp.Regexp{ymdDateRe, numericDateRe} {
+		for _, m := range re.FindAllStringSubmatchIndex(text, -1) {
+			if inside(taken, m[0]) || inside(spans, m[0]) || !boundary(text, m[0], m[1]) {
+				continue
+			}
+			if n, ok := numericDate(text, m, re); ok {
 				ns = append(ns, n)
 				spans = append(spans, [2]int{m[0], m[1]})
 			}
@@ -143,6 +166,79 @@ func wordDate(text string, m []int, re *regexp.Regexp) (Number, bool) {
 var eraStart = map[string]int{
 	"令和": 2018, "平成": 1988, "昭和": 1925, "大正": 1911, "明治": 1867,
 	"民國": 1911, "民国": 1911,
+}
+
+// numericDate reads a match of ymdDateRe or numericDateRe: false when its separators differ or no
+// reading gives a real day. A day-and-month date that could be read both ways keeps the month-first
+// reading in Other.
+func numericDate(text string, m []int, re *regexp.Regexp) (Number, bool) {
+	if sub(text, m, re.SubexpIndex("sep1")) != sub(text, m, re.SubexpIndex("sep2")) {
+		return Number{}, false
+	}
+	y := atoi(text, m, re.SubexpIndex("year"))
+	if re == ymdDateRe {
+		return dateAt(text, m[0], m[1], y, atoi(text, m, re.SubexpIndex("month")), atoi(text, m, re.SubexpIndex("day")))
+	}
+	a, b := atoi(text, m, re.SubexpIndex("a")), atoi(text, m, re.SubexpIndex("b"))
+	dayFirst, dOK := dateAt(text, m[0], m[1], y, b, a)
+	monthFirst, mOK := dateAt(text, m[0], m[1], y, a, b)
+	switch {
+	case sub(text, m, re.SubexpIndex("sep1")) == ".": // 07.01.2015: dots are written day first
+		dayFirst.dateOrder = DayFirst
+		return dayFirst, dOK
+	case dOK && mOK && a != b:
+		dayFirst.Other = &Reading{ISO: monthFirst.ISO}
+		return dayFirst, true
+	case dOK:
+		if !mOK {
+			dayFirst.dateOrder = DayFirst // 25/03/2015
+		}
+		return dayFirst, true
+	case mOK:
+		monthFirst.dateOrder = MonthFirst // 03/25/2015
+		return monthFirst, true
+	}
+	return Number{}, false
+}
+
+// DateOrder says which comes first in a date like 07/01/2015, the day or the month.
+type DateOrder int
+
+const (
+	// DatesAuto learns the order from the answer's dates that can only be read one way (25/03/2015,
+	// 07.01.2015, 03/25/2015). When those don't settle it, each date is read both ways and the
+	// reading a source gives is kept.
+	DatesAuto DateOrder = iota
+	DayFirst
+	MonthFirst
+)
+
+// settleDates reads each date like 07/01/2015 one way when the order is known: from order, or else
+// from the dates that show it beyond doubt, if they all agree. A date it can't settle keeps Other,
+// and step 4 tries both readings.
+func settleDates(ns []Number, order DateOrder) []Number {
+	if order == DatesAuto {
+		shown := map[DateOrder]int{}
+		for _, n := range ns {
+			shown[n.dateOrder]++
+		}
+		switch {
+		case shown[DayFirst] > 0 && shown[MonthFirst] == 0:
+			order = DayFirst
+		case shown[MonthFirst] > 0 && shown[DayFirst] == 0:
+			order = MonthFirst
+		}
+	}
+	for i, n := range ns {
+		switch {
+		case n.Kind != Date || n.Other == nil:
+		case order == DayFirst:
+			ns[i].Other = nil
+		case order == MonthFirst:
+			ns[i] = n.reading(*n.Other)
+		}
+	}
+	return ns
 }
 
 // dateAt is the date text[start:end], or false when there is no such day: month 0 (no month name

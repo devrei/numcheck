@@ -48,8 +48,9 @@ type Number struct {
 	// read differently. Value holds the English reading; Check decides which one the answer means.
 	Other *Reading `json:"other,omitempty"`
 
-	shows   decimalMark // the decimal mark the number shows beyond doubt, if any
-	cjkUnit bool        // Scale comes from a Chinese, Japanese or Korean unit, so smaller parts may follow
+	shows     decimalMark // the decimal mark the number shows beyond doubt, if any
+	dateOrder DateOrder   // for a date in numbers, the order it shows beyond doubt (dates.go); DatesAuto if none
+	cjkUnit   bool        // Scale comes from a Chinese, Japanese or Korean unit, so smaller parts may follow
 }
 
 // Space that may sit between a number and its unit, including the no-break spaces models write.

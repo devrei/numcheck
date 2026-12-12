@@ -18,7 +18,7 @@ type Mark struct {
 	Number
 	Status Status `json:"status"`
 	Match  *Match `json:"match,omitempty"` // nil only when no source value could be compared at all
-	// Ambiguous: the number could be read two ways ("1,234") and nothing in the answer said which.
+	// Ambiguous: the number could be read two ways ("1,234", 07/01/2015) and nothing in the answer said which.
 	// Number holds the reading used, Other the one not used.
 	Ambiguous bool `json:"ambiguous,omitempty"`
 
@@ -43,7 +43,8 @@ type Match struct {
 
 // Options change how Check reads an answer. The zero value is the default.
 type Options struct {
-	Decimal Decimal // the answer's decimal mark; DecimalAuto works it out (see decimal.go)
+	Decimal   Decimal   // the answer's decimal mark; DecimalAuto works it out (see decimal.go)
+	DateOrder DateOrder // day or month first in dates like 07/01/2015; DatesAuto works it out (see dates.go)
 }
 
 // Check marks every number in answer against the numbers in sources, with default Options.
@@ -54,7 +55,7 @@ func Check(answer string, sources []Source) []Mark {
 // CheckWith marks every number in answer against the numbers in sources.
 func CheckWith(answer string, sources []Source, opts Options) []Mark {
 	// Step 1 and 2: the answer's numbers, with doubtful readings settled where the answer allows.
-	numbers := settle(Extract(answer), opts.Decimal)
+	numbers := settleDates(settle(Extract(answer), opts.Decimal), opts.DateOrder)
 
 	// Step 3: every number in every source.
 	var values []Value
@@ -93,7 +94,8 @@ func markBothReadings(n Number, values []Value) Mark {
 	}
 	other := mark(n.reading(*n.Other), values)
 	if other.Status.rank() > m.Status.rank() {
-		other.Other = &Reading{n.Value, n.Decimals, n.DecimalComma} // the reading not used
+		r := n.readingNow()
+		other.Other = &r // the reading not used
 		m = other
 	}
 	m.Ambiguous = true

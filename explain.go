@@ -25,7 +25,11 @@ func (m Mark) Explain() string {
 		where += ": " + m.Match.Path
 	}
 	if m.Ambiguous {
-		where = "read as " + strconv.FormatFloat(m.Value, 'f', -1, 64) + "; " + where
+		read := strconv.FormatFloat(m.Value, 'f', -1, 64)
+		if m.Kind == Date {
+			read = m.ISO // 07/01/2015 read as 2015-01-07
+		}
+		where = "read as " + read + "; " + where
 	}
 	if m.Words {
 		where = "read as " + format(Number{Kind: m.Kind}, m.Value) + "; " + where // "a third": 33%

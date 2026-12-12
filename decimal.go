@@ -37,11 +37,13 @@ const (
 	markComma   decimalMark = ',' // "1,5", "1.234,5", "1.234.567"
 )
 
-// Reading is one way to read a number's digits.
+// Reading is one way to read a number's digits: "1,234" as 1.234, or for a date like 07/01/2015,
+// month first (ISO "2015-07-01"; see dates.go).
 type Reading struct {
 	Value        float64 `json:"value"`
 	Decimals     int     `json:"decimals"`
 	DecimalComma bool    `json:"decimal_comma,omitempty"`
+	ISO          string  `json:"iso,omitempty"`
 }
 
 // setDigits reads a number's digits, which may use a decimal point or comma and group thousands
@@ -99,11 +101,16 @@ func (n *Number) setDigits(s string) {
 	n.Value, n.Decimals, n.DecimalComma = r.Value, r.Decimals, r.DecimalComma
 }
 
-// reading gives n read the other way, for a number like "1,234".
+// reading gives n read the other way, for a number like "1,234" or a date like 07/01/2015.
 func (n Number) reading(r Reading) Number {
 	n.Other = nil
-	n.Value, n.Decimals, n.DecimalComma = r.Value, r.Decimals, r.DecimalComma
+	n.Value, n.Decimals, n.DecimalComma, n.ISO = r.Value, r.Decimals, r.DecimalComma, r.ISO
 	return n
+}
+
+// readingNow is the reading n has: what Other holds for the reading not used.
+func (n Number) readingNow() Reading {
+	return Reading{n.Value, n.Decimals, n.DecimalComma, n.ISO}
 }
 
 // settle reads each doubtful number ("1,234") one way when the decimal mark is known: from d, or
@@ -129,7 +136,7 @@ func settle(ns []Number, d Decimal) []Number {
 	}
 	for i, n := range ns {
 		switch {
-		case n.Other == nil:
+		case n.Other == nil || n.Kind == Date: // a date's two readings are settled in dates.go
 		case d == DecimalPoint:
 			ns[i].Other = nil
 		case d == DecimalComma:

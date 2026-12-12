@@ -16,6 +16,8 @@
 //     (words.go). Each Number records how it is written: its
 //     Kind (plain, percent, money, time, date, multiple), unit ("kWh", "£", "p"), the decimals it shows, and
 //     whether it is hedged ("about 40%"). Numbers inside words or codes ("A4", "v1.2") are skipped.
+//     Codes with three or more digits ("A-1043", "SKU20417", "#1043") are read whole, with Role
+//     Identifier: they name something rather than count it (identifiers.go).
 //
 //  2. Settle numbers that two languages read differently (decimal.go). "1,234" is 1234 in English
 //     and 1.234 in German. The answer's other numbers settle it when they can ("3,4" elsewhere means
@@ -23,7 +25,9 @@
 //
 //  3. List the numbers in each tool result (source.go). Every number in the JSON, with its path
 //     ("shares.before"). JSON key names give units where they can: "price_p" holds pence,
-//     "cost_gbp" pounds, "wh_by_hour" watt-hours, "share_of_uses" a 0-1 fraction.
+//     "cost_gbp" pounds, "wh_by_hour" watt-hours, "share_of_uses" a 0-1 fraction. A key whose last
+//     word names things ("order_id", "sku", "postcode") makes its values identifiers, and a bare
+//     whole number inside a JSON string ("Room 101") gets Role Either: it may name or count.
 //
 //  4. Compare each answer number with every source value (convert.go, match.go). A source value
 //     may be written differently in the answer: 0.41 as 41%, 47p as £0.47, 1432 Wh as 1.43 kWh;
@@ -32,6 +36,8 @@
 //     Found when a source value, rounded the way the answer rounds, gives it;
 //     Near when it is within Tolerance (5%, or 10% when hedged) but not a rounding;
 //     NotFound otherwise, naming the closest value.
+//     Identifiers are compared only with identifiers (and either values), as the same code with
+//     case and separators ignored; a code one typo away is Near.
 //
 //  5. Mark weak matches (weak.go). A found number that carries no unit and is a single digit, or
 //     that several source values give, is marked Weak: it appears in the tool result, but that

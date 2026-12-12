@@ -59,6 +59,11 @@
 //     high, medium or low, with the Doubts behind it: few digits against a value nothing describes,
 //     a unit left off, more than one value giving it, a dropped sign, no year. The worst decides.
 //
+//  8. Check the sums the answer writes out (equation.go): "$1,625 - $1,327 = $298", "$314 ($137 +
+//     $177)". The arithmetic is done with the answer's own numbers. A result that agrees, from numbers
+//     that all trace, is Derived, worked out in the answer, even through earlier sums; one that
+//     disagrees is Miscalculated. Only plain numbers and money, + − × ÷ and brackets count.
+//
 // Explain (explain.go) turns a Mark into one line of words, and the numcheck command
 // (cmd/numcheck) prints a whole answer with its numbers coloured by status.
 package numcheck

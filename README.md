@@ -16,12 +16,13 @@ Each number in the answer is marked:
 
 ### Not every number is a quantity
 
-"Order A-1043 has 3 items" holds two numbers that do different jobs: 3 counts, and A-1043 names. numcheck reads each number's role and compares it only in ways that make sense for that role, so the digits of a SKU can't confirm a stock count.
+"Order A-1043 has 3 items, due at 16:00" holds three numbers that do different jobs: 3 counts, A-1043 names, and 16:00 marks a point on the clock. numcheck reads each number's role and compares it only in ways that make sense for that role, so the digits of a SKU can't confirm a stock count.
 
 | Role | Examples | Compared |
 |---|---|---|
 | quantity | £42.50, 3 hours, 41%, a JSON number | as a number: rounding, conversions, near, derived |
 | identifier | `A-1043`, `SKU20417`, `#1043`; any value under a key like `order_id`, `sku`, `booking_ref`, `postcode`, `phone_number` | only as the same code, ignoring case and separators; one typo is near |
+| position | dates and times of day: 2015-01-07, 16:00, 4 p.m., 16時, `2025-03-04T14:30:00Z` | by their [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) form: the same date, the same minute; a time within 15 minutes is near (30 when hedged), round midnight too; never added or multiplied |
 | either | a bare whole number inside a JSON string: `"Room 101"` | both ways |
 
 A code is read as an identifier when it has at least three digits and starts with a letter or follows `#`, `№`, `No.` or `Nr.`; `A4`, `MP3` and `COVID-19` stay as they are. A bare whole number in the answer ("Order 1043") may also match an identifier.
@@ -103,7 +104,7 @@ numcheck checks that numbers trace to the tool results. It does not check that t
 - **Units are guessed from key names.** `price_p`, `cost_gbp`, `wh_by_hour`, `share_of_uses` are understood; other naming is matched more loosely. `price_p` is read as pence, not pence per kWh.
 - **Derived numbers use two values** and the combinations listed in [derive.go](derive.go). A figure worked out from three values (washer ÷ (washer + dryer)) is not found.
 - **Rounding must be right to be found.** 26% against a source's 26.58% is near, not found, because 26.58 rounds to 27.
-- **Formats not read yet:** numbers spelled out in words ("forty-one", "vierzig", "사십"), 点 as o'clock (下午四点), negatives in accounting brackets (`(£12)`) or with the sign after a currency (`£-12`), and dates other than `2015-01-07`. Word lists (hedges, percent, clock, currency and large-number words) cover the main languages, not all: Arabic `ريال` and Persian `دلار`, for instance, are not yet read as currencies.
+- **Formats not read yet:** numbers spelled out in words ("forty-one", "vierzig", "사십"), 点 as o'clock (下午四点), negatives in accounting brackets (`(£12)`) or with the sign after a currency (`£-12`), and dates other than ISO 8601 (`2015-01-07`, `2015-01-07T16:00:00Z`): `7 January 2015`, `2015年1月7日` and `07/01/2015` are next. A time zone offset (`Z`, `+09:00`) is kept but not applied: times are compared as written. Word lists (hedges, percent, clock, currency and large-number words) cover the main languages, not all: Arabic `ريال` and Persian `دلار`, for instance, are not yet read as currencies.
 - **No exchange rates.** £ and € amounts are never compared with each other; `¥` is read as yen.
 
 ## Licence

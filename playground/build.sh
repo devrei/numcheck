@@ -13,6 +13,7 @@ rm -rf _site
 mkdir -p _site/numcheck _site/examples _site/testdata
 ts/node_modules/.bin/tsc -p playground/tsconfig.json
 cp playground/index.html _site/
+cp playground/robots.txt playground/sitemap.xml _site/
 cp -R playground/styles _site/
 cp -R ts/dist/. _site/numcheck/
 cp -R examples/dishwasher _site/examples/

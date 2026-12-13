@@ -4,6 +4,8 @@
 
 Checks every number in an AI answer against the tool results the model was given.
 
+**Try it:** [open the browser playground](https://devrei.github.io/numcheck/).
+
 Each number in the answer is marked:
 
 - **found**: it matches a value in the tool results, allowing for the rounding the answer shows
